@@ -51,6 +51,7 @@ skylearn-lab/
 │   ├── 03-redteam.md            # Red Team — 7 fase Kill Chain
 │   ├── 04-blueteam-deteksi.md   # Blue Team — deteksi Wazuh (pipeline + rules)
 │   ├── 05-blueteam-respons.md   # Blue Team — respons insiden, forensik, recovery
+│   ├── 06-instalasi.md          # Panduan instalasi OVA (tinggal pakai) + ekspor OVA
 │   └── assets/                  # Tema Notebook (style.css, app.js)
 ├── lms-vm/                    # Berkas provisioning LMS VM
 │   ├── docker-compose.yml
@@ -76,15 +77,18 @@ skylearn-lab/
 
 > ⚠️ **Lingkungan lab terkontrol saja.** Semua IP, kredensial, dan data di repo ini bersifat sintetis untuk keperluan edukasi PKL. Jangan dijalankan di sistem yang bukan milik/izin Anda.
 
-1. **Bangun DB VM** — PostgreSQL + data akademik terenkripsi: lihat [docs/02-infra-db-vm.md](docs/02-infra-db-vm.md).
-2. **Bangun LMS VM** — stack Docker Frappe + WAF + modul rentan: lihat [docs/01-infra-lms-vm.md](docs/01-infra-lms-vm.md).
-3. **Pasang Wazuh agent** di kedua VM & arahkan ke Manager — pipeline & rules: [docs/04-blueteam-deteksi.md](docs/04-blueteam-deteksi.md).
-4. **Jalankan serangan** dari Kali:
+Lab didistribusikan sebagai **OVA — tinggal pakai** (tidak perlu build dari nol):
+
+1. **Import OVA** (`LMS-VM`, `DB-VM`, `Kali`) ke VirtualBox & setel Host-Only `10.10.0.0/24` → **[docs/06-instalasi.md](docs/06-instalasi.md)**.
+2. **Nyalakan** ketiga VM; semua service auto-start (`curl -I http://10.10.0.10` → 200).
+3. **Jalankan serangan** dari Kali:
    ```bash
    cd attack
    bash attack_kelompok11.sh
    ```
-5. **Amati deteksi** di dashboard Wazuh & tangani insiden: [docs/04](docs/04-blueteam-deteksi.md) + [docs/05](docs/05-blueteam-respons.md).
+4. **Amati deteksi** di dashboard Wazuh & tangani insiden: [docs/04](docs/04-blueteam-deteksi.md) + [docs/05](docs/05-blueteam-respons.md).
+
+> Build dari nol / cara ekspor OVA: lihat [docs/06-instalasi.md](docs/06-instalasi.md) bagian B & Lampiran.
 
 ---
 

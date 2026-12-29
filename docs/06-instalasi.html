@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 — Instalasi (OVA)</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <aside class="sidebar">
+    <div class="brand">SkyLearn Cyber Kill Chain Lab<small>PKL BSSN — Kelompok 11</small></div>
+    <nav>
+<a href="index.html">Beranda</a>
+<a href="00-arsitektur.html"><span class="num">00</span>Arsitektur & Topologi</a>
+<a href="01-infra-lms-vm.html"><span class="num">01</span>Infra — LMS VM</a>
+<a href="02-infra-db-vm.html"><span class="num">02</span>Infra — DB VM</a>
+<a href="03-redteam.html"><span class="num">03</span>Red Team</a>
+<a href="04-blueteam-deteksi.html"><span class="num">04</span>Blue Team — Deteksi</a>
+<a href="05-blueteam-respons.html"><span class="num">05</span>Blue Team — Respons</a>
+<a href="06-instalasi.html" class="active"><span class="num">06</span>Instalasi (OVA)</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="breadcrumb"><a href="index.html">Dokumentasi</a> &rsaquo; 06 Instalasi (OVA)</div>
+    <h1 id="06-panduan-instalasi-ova-tinggal-pakai">06 — Panduan Instalasi (OVA — Tinggal Pakai)</h1>
+<p>Lab ini didistribusikan sebagai <strong>appliance OVA</strong> yang sudah jadi. Pengguna <strong>tidak perlu build dari nol</strong> — cukup impor ke VirtualBox, setel jaringan, nyalakan, dan lab langsung berjalan (Frappe LMS, WAF, MariaDB, PostgreSQL, modul rentan, dan Wazuh agent sudah terpasang di dalamnya).</p>
+<blockquote>
+<p>Semua IP, kredensial, dan data bersifat sintetis untuk lab terkontrol. Jangan jalankan di jaringan produksi.</p>
+</blockquote>
+<hr />
+<h2 id="prasyarat">Prasyarat</h2>
+<table>
+<thead>
+<tr>
+<th>Komponen</th>
+<th>Minimum</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hypervisor</td>
+<td>VirtualBox 7.x</td>
+</tr>
+<tr>
+<td>RAM host</td>
+<td>≥ 12 GB</td>
+</tr>
+<tr>
+<td>Disk host</td>
+<td>≥ 80 GB kosong</td>
+</tr>
+</tbody>
+</table>
+<p>Tiga appliance:</p>
+<table>
+<thead>
+<tr>
+<th>OVA</th>
+<th>Peran</th>
+<th>Host-Only IP</th>
+<th>Login default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LMS-VM.ova</code></td>
+<td>Frappe LMS + WAF + MariaDB + Redis (Docker)</td>
+<td><code>10.10.0.10</code></td>
+<td><code>vm1</code></td>
+</tr>
+<tr>
+<td><code>DB-VM.ova</code></td>
+<td>PostgreSQL <code>skylearn_corp</code></td>
+<td><code>10.10.0.3</code></td>
+<td><code>vm2</code></td>
+</tr>
+<tr>
+<td><code>Kali.ova</code></td>
+<td>Penyerang (Red Team)</td>
+<td><code>10.10.0.5</code></td>
+<td><code>kali</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>OVA tidak disimpan di Git</strong> (ukurannya beberapa GB). Ambil dari penyimpanan kelompok (Google Drive/USB). <code>.gitignore</code> sudah mengecualikan <code>*.ova</code>.</p>
+</blockquote>
+<hr />
+<h2 id="a-untuk-pengguna-tinggal-pakai">A. Untuk Pengguna — Tinggal Pakai</h2>
+<h3 id="1-buat-host-only-network">1. Buat Host-Only Network</h3>
+<p><code>File → Tools → Network Manager → Host-only Networks → Create</code>
+- IPv4 <code>10.10.0.1</code> / <code>255.255.255.0</code>, <strong>DHCP nonaktif</strong>.</p>
+<h3 id="2-import-tiap-ova">2. Import tiap OVA</h3>
+<p><code>File → Import Appliance</code> → pilih <code>LMS-VM.ova</code> → Import. Ulangi untuk <code>DB-VM.ova</code> &amp; <code>Kali.ova</code>.</p>
+<h3 id="3-pastikan-adapter-jaringan">3. Pastikan adapter jaringan</h3>
+<p>Untuk tiap VM: <code>Settings → Network</code> →
+- <strong>Adapter 2 = Host-Only</strong> (<code>10.10.0.1</code>) — wajib, ini bidang lab.
+- Adapter 1 = NAT (internet), Adapter 3 = Bridged (opsional, untuk SSH/dashboard).</p>
+<h3 id="4-nyalakan-verifikasi">4. Nyalakan &amp; verifikasi</h3>
+<p>Boot ketiga VM. IP statis sudah tertanam di appliance:</p>
+<pre><code class="language-bash">ip a | grep 10.10.0          # LMS .10 · DB .3 · Kali .5
+curl -I http://10.10.0.10    # dari Kali → HTTP 200 (LMS siap)
+</code></pre>
+<p>Kalau ketiganya saling ping di <code>10.10.0.0/24</code>, lab siap.</p>
+<h3 id="5-jalankan-skenario">5. Jalankan skenario</h3>
+<pre><code class="language-bash"># dari Kali
+cd attack &amp;&amp; bash attack_kelompok11.sh
+</code></pre>
+<p>Buka <strong>Wazuh Dashboard</strong> → Security Events → filter <code>rule.id:100401</code> (SSTI) / <code>rule.id:100704</code> (DB destruction) untuk melihat deteksi. Alur lengkap: <a href="03-redteam.html">03-redteam.md</a> · deteksi: <a href="04-blueteam-deteksi.html">04-blueteam-deteksi.md</a>.</p>
+<blockquote>
+<p>Selesai. Tidak ada instalasi lain — semua service auto-start saat boot.</p>
+</blockquote>
+<hr />
+<h2 id="b-untuk-penyedia-lab-cara-membuat-ova">B. Untuk Penyedia Lab — Cara Membuat OVA</h2>
+<p>Setelah VM dibangun &amp; dikonfigurasi, ekspor jadi appliance agar bisa dibagikan:</p>
+<ol>
+<li>Pastikan tiap service auto-start saat boot:
+   <code>bash
+   # LMS-VM — stack Docker naik otomatis (restart: unless-stopped sudah di compose)
+   docker compose ps          # semua container Up
+   # DB-VM — PostgreSQL enabled
+   sudo systemctl is-enabled postgresql    # enabled
+   # Wazuh agent
+   sudo systemctl is-enabled wazuh-agent   # enabled</code></li>
+<li><strong>Shutdown</strong> VM (bukan save state) agar OVA bersih.</li>
+<li>VirtualBox: <code>File → Export Appliance</code> → pilih VM → format <strong>OVF 1.0 / 2.0</strong> → simpan <code>*.ova</code>.</li>
+<li>(Opsional) kecilkan ukuran dulu: <code>sudo apt clean &amp;&amp; sudo fstrim -av</code> sebelum ekspor.</li>
+<li>Bagikan ketiga OVA via penyimpanan kelompok; cukup rujuk tautannya di README, <strong>jangan</strong> commit ke Git.</li>
+</ol>
+<blockquote>
+<p>Dengan cara ini pengguna cukup <strong>import + nyalakan</strong> — persis bagian A.</p>
+</blockquote>
+<hr />
+<h2 id="lampiran-build-manual-opsional-kalau-tanpa-ova">Lampiran — Build Manual (opsional, kalau tanpa OVA)</h2>
+<p>Kalau perlu membangun ulang dari nol (mis. memperbaiki/menyusun OVA baru), berkas provisioning asli ada di repo:</p>
+<table>
+<thead>
+<tr>
+<th>VM</th>
+<th>Berkas</th>
+<th>Dokumentasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DB-VM</td>
+<td><a href="../db-vm/"><code>db-vm/</code></a> — <code>setup-postgresql-db-vm.sh</code>, <code>generate-seed-mahasiswa.py</code></td>
+<td><a href="02-infra-db-vm.html">02-infra-db-vm.md</a></td>
+</tr>
+<tr>
+<td>LMS-VM</td>
+<td><a href="../lms-vm/"><code>lms-vm/</code></a> — <code>docker-compose.yml</code>, <code>init.sh</code>, <code>vuln/</code>, <code>wazuh/</code></td>
+<td><a href="01-infra-lms-vm.html">01-infra-lms-vm.md</a></td>
+</tr>
+<tr>
+<td>Deteksi</td>
+<td><a href="../lms-vm/wazuh/wazuh_rules_serangan2.xml"><code>lms-vm/wazuh/wazuh_rules_serangan2.xml</code></a></td>
+<td><a href="04-blueteam-deteksi.html">04-blueteam-deteksi.md</a></td>
+</tr>
+</tbody>
+</table>
+<p>Ringkas: set IP statis (netplan) → DB-VM jalankan <code>setup-postgresql-db-vm.sh</code> → LMS-VM <code>docker compose up -d</code> (image <code>lms-frappe:xyz</code> + volume <code>lms_mariadb-data</code>) → pasang modul vuln + Wazuh agent → ekspor OVA (bagian B).</p>
+    <div class="pager"><a class="prev" href="05-blueteam-respons.html"><small>&larr; Sebelumnya</small>05 Blue Team — Respons</a><span></span></div>
+    <div class="footer">
+      SkyLearn Cyber Kill Chain Lab · PKL BSSN Dit. KSS PM · Kelompok 11 ·
+      Politeknik Siber dan Sandi Negara ·
+      <a href="https://github.com/iifianxx/skylearn-incident-demo">Repo Blue Team tim</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

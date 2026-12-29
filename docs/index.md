@@ -17,6 +17,7 @@ Repo ini mencakup **pembangunan infrastruktur**, **Red Team**, dan **Blue Team**
 | 03 | **[Red Team](03-redteam.md)** | 7 fase Kill Chain lengkap dengan payload & command asli |
 | 04 | **[Blue Team — Deteksi](04-blueteam-deteksi.md)** | Pipeline log Wazuh, custom rules, peta deteksi per fase |
 | 05 | **[Blue Team — Respons](05-blueteam-respons.md)** | NIST SP 800-61, containment, forensik, recovery, hardening |
+| 06 | **[Instalasi (OVA)](06-instalasi.md)** | Import OVA & tinggal pakai; cara ekspor OVA; lampiran build manual |
 
 ---
 
