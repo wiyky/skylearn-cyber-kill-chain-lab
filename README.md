@@ -30,7 +30,7 @@ Satu rantai penuh yang disinkronkan dengan 21 rule deteksi Wazuh, merangkai **ti
 |-------|--------|---------|
 | **CWE-200** Information Disclosure | `get_lms_settings` bocorkan default password | 06–07 |
 | **CWE-285** Broken Access Control | `update_profile_settings` mass assignment (role → Instructor) | 08 |
-| **CVE-2019-8341** SSTI Jinja2 | RCE lewat Generate PDF / preview → reverse shell | 09–10 |
+| **CVE-2019-8341** / **CWE-1336** SSTI Jinja2 *(OWASP A03:2021)* | RCE lewat Generate PDF / preview → reverse shell | 09–10 |
 
 Lalu: credential harvest → crontab persistence → lateral movement (MariaDB `tabUser`/`__Auth` + PostgreSQL `skylearn_corp`) → staging → ransomware OpenSSL → eksfiltrasi (port 5555) → **DB destruction** (`TRUNCATE`/`DELETE`) → ransom note → anti-forensics.
 
@@ -94,9 +94,11 @@ Lab didistribusikan sebagai **OVA — tinggal pakai** (tidak perlu build dari no
 
 ## 👥 Kelompok 11
 
-- Delon Nelson Jaksono Malau
-- Reo Sahobby
-- Reyhan Adi Firmansyah
+- **Delon Nelson** — Ketua
+- Alfian Reo
+- Hotmaria Margaretha
+- Keisha Naila
+- Anita Nafisa
 
 **Politeknik Siber dan Sandi Negara** · PKL BSSN — Dit. KSS PM · 2026
 

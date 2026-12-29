@@ -3,31 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>05 — Blue Team Respons</title>
+<title>05 — Blue Team: Respons Insiden, Forensik &amp; Recovery</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<div class="wrap">
-  <aside class="sidebar">
-    <div class="brand">SkyLearn Cyber Kill Chain Lab<small>PKL BSSN — Kelompok 11</small></div>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> SKYLEARN-LAB</a>
     <nav>
-<a href="index.html">Beranda</a>
-<a href="00-arsitektur.html"><span class="num">00</span>Arsitektur & Topologi</a>
-<a href="01-infra-lms-vm.html"><span class="num">01</span>Infra — LMS VM</a>
-<a href="02-infra-db-vm.html"><span class="num">02</span>Infra — DB VM</a>
-<a href="03-redteam.html"><span class="num">03</span>Red Team</a>
-<a href="04-blueteam-deteksi.html"><span class="num">04</span>Blue Team — Deteksi</a>
-<a href="05-blueteam-respons.html" class="active"><span class="num">05</span>Blue Team — Respons</a>
-<a href="06-instalasi.html"><span class="num">06</span>Instalasi (OVA)</a>
+      <a href="index.html"><span class="n">◆</span> Beranda</a>
+      <div class="nav-sep">Infrastruktur</div>
+      <a href="00-arsitektur.html"><span class="n">00</span> Arsitektur & Topologi</a>
+      <a href="01-infra-lms-vm.html"><span class="n">01</span> Infrastruktur — LMS VM</a>
+      <a href="02-infra-db-vm.html"><span class="n">02</span> Infrastruktur — DB VM</a>
+      <div class="nav-sep">Serangan</div>
+      <a href="03-redteam.html"><span class="n">03</span> Red Team (21 Langkah)</a>
+      <div class="nav-sep">Deteksi & Respons</div>
+      <a href="04-blueteam-deteksi.html"><span class="n">04</span> Blue Team — Deteksi</a>
+      <a href="05-blueteam-respons.html" class="active"><span class="n">05</span> Blue Team — Respons</a>
+      <div class="nav-sep">Deploy</div>
+      <a href="06-instalasi.html"><span class="n">06</span> Instalasi (OVA)</a>
     </nav>
+    <div class="side-note">
+      Repo: <strong>github.com/wiyky/skylearn-cyber-kill-chain-lab</strong><br><br>
+      Lab Cyber Kill Chain — PKL BSSN Kelompok 11. Infrastruktur + Red Team + Blue Team.
+    </div>
   </aside>
   <main>
-    <div class="breadcrumb"><a href="index.html">Dokumentasi</a> &rsaquo; 05 Blue Team — Respons</div>
-    <h1 id="05-blue-team-respons-insiden-forensik-recovery">05 — Blue Team: Respons Insiden, Forensik &amp; Recovery</h1>
-<p>Penanganan insiden <strong><code>INC-20261214-001</code></strong> mengikuti <strong>NIST SP 800-61 Rev. 3</strong> (6 tahap). Halaman ini selaras dengan playbook SOC penuh tim di <strong><a href="https://github.com/iifianxx/skylearn-incident-demo">skylearn-incident-demo</a></strong> (lengkap dengan tiket, Chain of Custody, dan 67 screenshot bukti).</p>
-<hr />
-<h2 id="roadmap-6-tahap">Roadmap 6 Tahap</h2>
-<table>
+    <header class="hero">
+      <div class="kicker">SkyLearn Cyber Kill Chain Lab · Kelompok 11</div>
+      <h1>05 — Blue Team: Respons Insiden, Forensik &amp; Recovery</h1>
+    </header>
+    <div class="intro"><p>Penanganan insiden <strong><code>INC-20261214-001</code></strong> mengikuti <strong>NIST SP 800-61 Rev. 3</strong> (6 tahap). Halaman ini selaras dengan playbook SOC penuh tim di <strong><a href="https://github.com/iifianxx/skylearn-incident-demo">skylearn-incident-demo</a></strong> (lengkap dengan tiket, Chain of Custody, dan 67 screenshot bukti).</p>
+<hr /></div>
+<section id="sec-1"><div class="sec-head"><span class="sec-num">01</span><h2>Roadmap 6 Tahap</h2></div>
+
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Tahap</th>
@@ -67,38 +78,49 @@
 <td>Restore DB, retest, notifikasi UU PDP</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <hr />
-<h2 id="tahap-1-triage-tiket-peta-aset">Tahap 1 — Triage Tiket &amp; Peta Aset</h2>
+
+</section>
+<section id="sec-2"><div class="sec-head"><span class="sec-num">02</span><h2>Tahap 1 — Triage Tiket &amp; Peta Aset</h2></div>
+
 <p>Gejala tiket: mahasiswa gagal login + data akademik kosong (~14:05 WIB). Pisahkan peran:
 - <strong>MariaDB</strong> (<code>tabUser</code>, <code>__Auth</code>) → akun &amp; autentikasi Frappe.
 - <strong>PostgreSQL</strong> (<code>skylearn_corp</code>: <code>mahasiswa</code>, <code>nilai_akademik</code>, <code>dosen</code>) → data akademik.</p>
 <p>Kenali 9 jalur log aktif Wazuh (lihat <a href="04-blueteam-deteksi.html#1-peta-aset--telemetri">peta telemetri</a>).</p>
 <hr />
-<h2 id="tahap-2-investigasi-wazuh-siem">Tahap 2 — Investigasi Wazuh SIEM</h2>
+
+</section>
+<section id="sec-3"><div class="sec-head"><span class="sec-num">03</span><h2>Tahap 2 — Investigasi Wazuh SIEM</h2></div>
+
 <p>Rekonstruksi 21 langkah serangan via filter DQL bertahap (<code>100100–100706</code>), dari Nmap sampai <code>TRUNCATE</code>/<code>DELETE</code> dan anti-forensics. Detail tiap rule: <strong><a href="04-blueteam-deteksi.html">04-blueteam-deteksi.md</a></strong>.</p>
 <hr />
-<h2 id="tahap-3-akuisisi-preservasi-bukti-2-vm">Tahap 3 — Akuisisi &amp; Preservasi Bukti 2 VM</h2>
-<pre><code class="language-powershell">.\scripts\akuisisi_forensik_2vm_autopsy.ps1 `
+
+</section>
+<section id="sec-4"><div class="sec-head"><span class="sec-num">04</span><h2>Tahap 3 — Akuisisi &amp; Preservasi Bukti 2 VM</h2></div>
+
+<div class="codeblock"><div class="code-top"><span>POWERSHELL</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="language-powershell">.\scripts\akuisisi_forensik_2vm_autopsy.ps1 `
   -CaseName &quot;INC-20261214-001&quot; `
   -Examiner &quot;Tim SOC Kelompok 11&quot; `
   -LmsHost &quot;192.168.43.159&quot; -LmsUser &quot;vm1&quot; `
   -DbHost &quot;10.10.0.3&quot; -DbUser &quot;vm1&quot; `
   -OutputRoot &quot;D:\forensik&quot;
-</code></pre>
+</code></pre></div>
 <ul>
 <li><strong>Order of Volatility:</strong> akuisisi RAM lebih dulu (<code>.lime.gz</code> via <code>avml</code> di <code>/dev/shm</code>), lalu citra filesystem <code>ext4</code> (<code>.img</code>) untuk LMS-VM &amp; DB-VM.</li>
 <li><strong>Non-Alteration &amp; CoC:</strong> arsip asli dikunci read-only di <code>Master\</code> + <code>SHA256SUMS.txt</code> + <code>FORM_COC.md</code>; analisis hanya pada <code>WorkingCopy\</code> setelah verifikasi hash ganda <code>COCOK</code>.</li>
 </ul>
-<blockquote>
-<p>Script akuisisi &amp; recovery (<code>akuisisi_forensik_2vm_autopsy.ps1</code>, <code>respond_recover_skylearn.sh</code>) ada di repo tim Blue Team.</p>
-</blockquote>
+<div class="callout"><p>Script akuisisi &amp; recovery (<code>akuisisi_forensik_2vm_autopsy.ps1</code>, <code>respond_recover_skylearn.sh</code>) ada di repo tim Blue Team.</p>
+</div>
 <hr />
-<h2 id="tahap-4-analisis-autopsy-ioc-cia-triad">Tahap 4 — Analisis Autopsy, IoC &amp; CIA Triad</h2>
+
+</section>
+<section id="sec-5"><div class="sec-head"><span class="sec-num">05</span><h2>Tahap 4 — Analisis Autopsy, IoC &amp; CIA Triad</h2></div>
+
 <p><strong>Akar gangguan 14:05 WIB</strong> — rule <code>100704</code> + <code>server_audit.log</code> (MariaDB) + <code>pglog</code> (PostgreSQL) membuktikan:</p>
-<pre><code class="language-sql">DELETE FROM tabUser WHERE name != 'Administrator';   -- semua mahasiswa ditolak login
+<div class="codeblock"><div class="code-top"><span>SQL</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="language-sql">DELETE FROM tabUser WHERE name != 'Administrator';   -- semua mahasiswa ditolak login
 TRUNCATE mahasiswa, nilai_akademik, dosen CASCADE;    -- data akademik kosong
-</code></pre>
+</code></pre></div>
 <p><strong>Dampak CIA Triad:</strong>
 | Aspek | Dampak |
 |-------|--------|
@@ -106,9 +128,12 @@ TRUNCATE mahasiswa, nilai_akademik, dosen CASCADE;    -- data akademik kosong
 | Integrity | Kritis — eskalasi role (BAC), manipulasi cron, penghapusan tabel &amp; log |
 | Availability | Lumpuh — seluruh akun mahasiswa tidak bisa login |</p>
 <hr />
-<h2 id="tahap-5-containment-eradication-hardening">Tahap 5 — Containment, Eradication &amp; Hardening</h2>
-<pre><code class="language-bash">sudo bash scripts/respond_recover_skylearn.sh
-</code></pre>
+
+</section>
+<section id="sec-6"><div class="sec-head"><span class="sec-num">06</span><h2>Tahap 5 — Containment, Eradication &amp; Hardening</h2></div>
+
+<div class="codeblock"><div class="code-top"><span>BASH</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="language-bash">sudo bash scripts/respond_recover_skylearn.sh
+</code></pre></div>
 <ol>
 <li><strong>Containment</strong> — blokir IP penyerang <code>10.10.0.5</code> + port keluar <code>4444/tcp</code> &amp; <code>5555/tcp</code> di UFW.</li>
 <li><strong>Eradication</strong> — bersihkan baris crontab backdoor, hentikan proses <code>/dev/tcp/</code> menggantung, hapus <code>/tmp/RANSOM_NOTE.txt</code> &amp; <code>/tmp/loot_*</code>.</li>
@@ -119,7 +144,10 @@ TRUNCATE mahasiswa, nilai_akademik, dosen CASCADE;    -- data akademik kosong
 <li><strong>Rotasi kredensial &amp; least privilege</strong> — rotasi sandi MariaDB &amp; PostgreSQL <code>skylearn_app</code> (cabut hak <code>TRUNCATE</code>), rotasi <code>enc_key</code>, <code>chmod 640 site_config.json</code>, <code>developer_mode=0</code>.</li>
 </ol>
 <hr />
-<h2 id="tahap-6-recovery-retest-uu-pdp">Tahap 6 — Recovery, Retest &amp; UU PDP</h2>
+
+</section>
+<section id="sec-7"><div class="sec-head"><span class="sec-num">07</span><h2>Tahap 6 — Recovery, Retest &amp; UU PDP</h2></div>
+
 <ol>
 <li><strong>Restore DB</strong> — pulihkan <code>tabUser</code> (MariaDB) &amp; <code>skylearn_corp</code> (PostgreSQL) dari backup bersih pra-insiden, wajibkan reset sandi default mahasiswa, restart <code>lms-frappe-1</code>.</li>
 <li><strong>Verifikasi before vs after:</strong>
@@ -131,8 +159,11 @@ TRUNCATE mahasiswa, nilai_akademik, dosen CASCADE;    -- data akademik kosong
 <li><strong>Notifikasi UU PDP</strong> — sesuai <strong>Pasal 46 UU No. 27 Tahun 2022</strong>, kebocoran data pribadi ~5.000 mahasiswa wajib diberitahukan tertulis <strong>≤ 3×24 jam</strong> kepada subjek data &amp; lembaga pelindungan data pribadi.</li>
 </ol>
 <hr />
-<h2 id="peta-repo-tim">🔗 Peta Repo Tim</h2>
-<table>
+
+</section>
+<section id="sec-8"><div class="sec-head"><span class="sec-num">08</span><h2>🔗 Peta Repo Tim</h2></div>
+
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Sisi</th>
@@ -162,13 +193,11 @@ TRUNCATE mahasiswa, nilai_akademik, dosen CASCADE;    -- data akademik kosong
 <td>repo ini (+ playbook penuh di <a href="https://github.com/iifianxx/skylearn-incident-demo">skylearn-incident-demo</a>)</td>
 </tr>
 </tbody>
-</table>
-    <div class="pager"><a class="prev" href="04-blueteam-deteksi.html"><small>&larr; Sebelumnya</small>04 Blue Team — Deteksi</a><a class="next" href="06-instalasi.html"><small>Berikutnya &rarr;</small>06 Instalasi (OVA)</a></div>
-    <div class="footer">
-      SkyLearn Cyber Kill Chain Lab · PKL BSSN Dit. KSS PM · Kelompok 11 ·
-      Politeknik Siber dan Sandi Negara ·
-      <a href="https://github.com/iifianxx/skylearn-incident-demo">Repo Blue Team tim</a>
-    </div>
+</table></div>
+</section>
+
+    <div class="pager"><a href="04-blueteam-deteksi.html">← 04 Blue Team — Deteksi</a><a href="06-instalasi.html">06 Instalasi (OVA) →</a></div>
+    <div class="footer-note">SkyLearn Cyber Kill Chain Lab &middot; Kelompok 11 &middot; Politeknik Siber dan Sandi Negara</div>
   </main>
 </div>
 <script src="assets/app.js"></script>

@@ -3,34 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>04 — Blue Team Deteksi</title>
+<title>04 — Blue Team: Deteksi dengan Wazuh SIEM (21 Rules)</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<div class="wrap">
-  <aside class="sidebar">
-    <div class="brand">SkyLearn Cyber Kill Chain Lab<small>PKL BSSN — Kelompok 11</small></div>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> SKYLEARN-LAB</a>
     <nav>
-<a href="index.html">Beranda</a>
-<a href="00-arsitektur.html"><span class="num">00</span>Arsitektur & Topologi</a>
-<a href="01-infra-lms-vm.html"><span class="num">01</span>Infra — LMS VM</a>
-<a href="02-infra-db-vm.html"><span class="num">02</span>Infra — DB VM</a>
-<a href="03-redteam.html"><span class="num">03</span>Red Team</a>
-<a href="04-blueteam-deteksi.html" class="active"><span class="num">04</span>Blue Team — Deteksi</a>
-<a href="05-blueteam-respons.html"><span class="num">05</span>Blue Team — Respons</a>
-<a href="06-instalasi.html"><span class="num">06</span>Instalasi (OVA)</a>
+      <a href="index.html"><span class="n">◆</span> Beranda</a>
+      <div class="nav-sep">Infrastruktur</div>
+      <a href="00-arsitektur.html"><span class="n">00</span> Arsitektur & Topologi</a>
+      <a href="01-infra-lms-vm.html"><span class="n">01</span> Infrastruktur — LMS VM</a>
+      <a href="02-infra-db-vm.html"><span class="n">02</span> Infrastruktur — DB VM</a>
+      <div class="nav-sep">Serangan</div>
+      <a href="03-redteam.html"><span class="n">03</span> Red Team (21 Langkah)</a>
+      <div class="nav-sep">Deteksi & Respons</div>
+      <a href="04-blueteam-deteksi.html" class="active"><span class="n">04</span> Blue Team — Deteksi</a>
+      <a href="05-blueteam-respons.html"><span class="n">05</span> Blue Team — Respons</a>
+      <div class="nav-sep">Deploy</div>
+      <a href="06-instalasi.html"><span class="n">06</span> Instalasi (OVA)</a>
     </nav>
+    <div class="side-note">
+      Repo: <strong>github.com/wiyky/skylearn-cyber-kill-chain-lab</strong><br><br>
+      Lab Cyber Kill Chain — PKL BSSN Kelompok 11. Infrastruktur + Red Team + Blue Team.
+    </div>
   </aside>
   <main>
-    <div class="breadcrumb"><a href="index.html">Dokumentasi</a> &rsaquo; 04 Blue Team — Deteksi</div>
-    <h1 id="04-blue-team-deteksi-dengan-wazuh-siem-21-rules">04 — Blue Team: Deteksi dengan Wazuh SIEM (21 Rules)</h1>
-<p>Setiap langkah di <a href="03-redteam.html">playbook Red Team</a> dideteksi oleh Wazuh menggunakan logika <strong>Parent Rule → Child Rule</strong>. Halaman ini selaras dengan repo tim <strong><a href="https://github.com/iifianxx/skylearn-incident-demo">skylearn-incident-demo</a></strong> (sudut pandang SOC lengkap + 67 screenshot bukti).</p>
-<blockquote>
-<p><strong>Tiket insiden <code>INC-20261214-001</code></strong> (Senin, 14 Desember 2026 ~14:05 WIB): mahasiswa tidak dapat login SkyLearn LMS (<em>"Email atau kata sandi salah"</em>) dan data akademik hilang. Investigasi dari sisi SOC via <strong>Wazuh SIEM</strong> + akuisisi forensik 2-VM, kerangka <strong>NIST SP 800-61 Rev. 3</strong>.</p>
-</blockquote>
-<hr />
-<h2 id="1-peta-aset-telemetri">1. Peta Aset &amp; Telemetri</h2>
-<table>
+    <header class="hero">
+      <div class="kicker">SkyLearn Cyber Kill Chain Lab · Kelompok 11</div>
+      <h1>04 — Blue Team: Deteksi dengan Wazuh SIEM (21 Rules)</h1>
+    </header>
+    <div class="intro"><p>Setiap langkah di <a href="03-redteam.html">playbook Red Team</a> dideteksi oleh Wazuh menggunakan logika <strong>Parent Rule → Child Rule</strong>. Halaman ini selaras dengan repo tim <strong><a href="https://github.com/iifianxx/skylearn-incident-demo">skylearn-incident-demo</a></strong> (sudut pandang SOC lengkap + 67 screenshot bukti).</p>
+<div class="callout"><p><strong>Tiket insiden <code>INC-20261214-001</code></strong> (Senin, 14 Desember 2026 ~14:05 WIB): mahasiswa tidak dapat login SkyLearn LMS (<em>"Email atau kata sandi salah"</em>) dan data akademik hilang. Investigasi dari sisi SOC via <strong>Wazuh SIEM</strong> + akuisisi forensik 2-VM, kerangka <strong>NIST SP 800-61 Rev. 3</strong>.</p>
+</div>
+<hr /></div>
+<section id="sec-1"><div class="sec-head"><span class="sec-num">01</span><h2>1. Peta Aset &amp; Telemetri</h2></div>
+
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Aset</th>
@@ -55,9 +65,9 @@
 <td>Korelasi Parent→Child rule</td>
 </tr>
 </tbody>
-</table>
-<h3 id="parent-rule-sumber-child-rule-klasifikasi">Parent Rule (sumber) → Child Rule (klasifikasi)</h3>
-<table>
+</table></div>
+<h3>Parent Rule (sumber) → Child Rule (klasifikasi)</h3>
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Parent Rule</th>
@@ -102,14 +112,16 @@
 <td>Wazuh FIM (file berubah / baru)</td>
 </tr>
 </tbody>
-</table>
-<blockquote>
-<p>Prinsip: Parent Rule menangkap telemetri mentah (sering Level 0). Child Rule menyaring pola spesifik serangan dan menaikkan level alert.</p>
-</blockquote>
+</table></div>
+<div class="callout"><p>Prinsip: Parent Rule menangkap telemetri mentah (sering Level 0). Child Rule menyaring pola spesifik serangan dan menaikkan level alert.</p>
+</div>
 <hr />
-<h2 id="2-investigasi-berurutan-filter-dql-per-fase">2. Investigasi Berurutan — Filter DQL per Fase</h2>
+
+</section>
+<section id="sec-2"><div class="sec-head"><span class="sec-num">02</span><h2>2. Investigasi Berurutan — Filter DQL per Fase</h2></div>
+
 <p>Set Time Picker Wazuh Discover ke <strong><code>Dec 14, 2026 @ 13:15 — 14:10 WIB</code></strong>.</p>
-<pre><code class="language-text"># Fase 1 — Reconnaissance &amp; Information Disclosure
+<div class="codeblock"><div class="code-top"><span>TEXT</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="language-text"># Fase 1 — Reconnaissance &amp; Information Disclosure
 rule.id:(100100 OR 100101 OR 100103 OR 100104 OR 100105 OR 100106 OR 100107 OR 100108 OR 100109 OR 100116)
 
 # Fase 2 &amp; 3 — Initial Access &amp; Broken Access Control
@@ -123,10 +135,13 @@ rule.id:(100501 OR 100502 OR 100503 OR 100601 OR 100602)
 
 # Fase 7 — Staging, Ransomware, Exfiltration, Destruction, Cover Tracks
 rule.id:(100701 OR 100702 OR 100703 OR 100704 OR 100705 OR 100706)
-</code></pre>
+</code></pre></div>
 <hr />
-<h2 id="3-rincian-21-rule-deteksi">3. Rincian 21 Rule Deteksi</h2>
-<table>
+
+</section>
+<section id="sec-3"><div class="sec-head"><span class="sec-num">03</span><h2>3. Rincian 21 Rule Deteksi</h2></div>
+
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>#</th>
@@ -307,11 +322,14 @@ rule.id:(100701 OR 100702 OR 100703 OR 100704 OR 100705 OR 100706)
 <td>T1070.003, T1070.002</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <hr />
-<h2 id="4-contoh-rule-korelasi-attack-chain-100202">4. Contoh Rule — Korelasi Attack Chain (100202)</h2>
+
+</section>
+<section id="sec-4"><div class="sec-head"><span class="sec-num">04</span><h2>4. Contoh Rule — Korelasi Attack Chain (100202)</h2></div>
+
 <p>Login berhasil biasa (<code>100201</code>) hanya Level 5. Namun jika <strong>didahului</strong> akses <code>get_lms_settings</code> (<code>100107</code>) dari IP yang sama dalam 1 jam, Child Rule <code>100202</code> menaikkannya ke <strong>Level 12</strong> — membuktikan kredensial bocor benar-benar dipakai untuk Initial Access.</p>
-<pre><code class="language-xml">&lt;rule id=&quot;100202&quot; level=&quot;12&quot; timeframe=&quot;3600&quot;&gt;
+<div class="codeblock"><div class="code-top"><span>XML</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="language-xml">&lt;rule id=&quot;100202&quot; level=&quot;12&quot; timeframe=&quot;3600&quot;&gt;
   &lt;if_sid&gt;100201&lt;/if_sid&gt;
   &lt;if_matched_sid&gt;100107&lt;/if_matched_sid&gt;
   &lt;same_source_ip /&gt;
@@ -319,23 +337,24 @@ rule.id:(100701 OR 100702 OR 100703 OR 100704 OR 100705 OR 100706)
   &lt;mitre&gt;&lt;id&gt;T1078&lt;/id&gt;&lt;id&gt;T1589.001&lt;/id&gt;&lt;/mitre&gt;
   &lt;group&gt;attack_chain,initial_access,&lt;/group&gt;
 &lt;/rule&gt;
-</code></pre>
-<h3 id="contoh-rule-reverse-shell-100402-level-15">Contoh Rule — Reverse Shell (100402, Level 15)</h3>
+</code></pre></div>
+<h3>Contoh Rule — Reverse Shell (100402, Level 15)</h3>
 <p>Menyatukan 4 lapis telemetri (kernel Auditd, shell Bash Trap, firewall egress, Suricata IDS) dan menerjemahkan argumen HEX Auditd (<code>2F6465762F746370</code> = <code>/dev/tcp</code>). Mengecualikan pola crontab &amp; port 5555 agar tidak bentrok dengan rule Persistence (100503) &amp; Exfiltration (100703).</p>
 <hr />
-<h2 id="5-operasional">5. Operasional</h2>
-<pre><code class="language-bash"># Restart Manager setelah ubah rule (di host Wazuh Manager)
+
+</section>
+<section id="sec-5"><div class="sec-head"><span class="sec-num">05</span><h2>5. Operasional</h2></div>
+
+<div class="codeblock"><div class="code-top"><span>BASH</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="language-bash"># Restart Manager setelah ubah rule (di host Wazuh Manager)
 docker exec single-node-wazuh.manager-1 /var/ossec/bin/wazuh-control restart
 # Verifikasi: Security Events → rule.id:100401 (SSTI), rule.id:100704 (destruction)
-</code></pre>
+</code></pre></div>
 <p><strong>Catatan pengelolaan <code>local_rules.xml</code>:</strong> edit dengan Python/manual (jangan <code>sed</code>/<code>cat &gt;</code>), jaga ID unik, versi agent = Manager. Salinan rule skenario tersedia di <a href="../lms-vm/wazuh/wazuh_rules_serangan2.xml"><code>lms-vm/wazuh/wazuh_rules_serangan2.xml</code></a>.</p>
 <p>➡️ Lanjut ke respons insiden: <strong><a href="05-blueteam-respons.html">05-blueteam-respons.md</a></strong>.</p>
-    <div class="pager"><a class="prev" href="03-redteam.html"><small>&larr; Sebelumnya</small>03 Red Team</a><a class="next" href="05-blueteam-respons.html"><small>Berikutnya &rarr;</small>05 Blue Team — Respons</a></div>
-    <div class="footer">
-      SkyLearn Cyber Kill Chain Lab · PKL BSSN Dit. KSS PM · Kelompok 11 ·
-      Politeknik Siber dan Sandi Negara ·
-      <a href="https://github.com/iifianxx/skylearn-incident-demo">Repo Blue Team tim</a>
-    </div>
+</section>
+
+    <div class="pager"><a href="03-redteam.html">← 03 Red Team (21 Langkah)</a><a href="05-blueteam-respons.html">05 Blue Team — Respons →</a></div>
+    <div class="footer-note">SkyLearn Cyber Kill Chain Lab &middot; Kelompok 11 &middot; Politeknik Siber dan Sandi Negara</div>
   </main>
 </div>
 <script src="assets/app.js"></script>

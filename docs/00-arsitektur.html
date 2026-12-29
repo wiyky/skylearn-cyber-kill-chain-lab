@@ -3,34 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>00 — Arsitektur & Topologi</title>
+<title>00 — Arsitektur &amp; Topologi Jaringan</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<div class="wrap">
-  <aside class="sidebar">
-    <div class="brand">SkyLearn Cyber Kill Chain Lab<small>PKL BSSN — Kelompok 11</small></div>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> SKYLEARN-LAB</a>
     <nav>
-<a href="index.html">Beranda</a>
-<a href="00-arsitektur.html" class="active"><span class="num">00</span>Arsitektur & Topologi</a>
-<a href="01-infra-lms-vm.html"><span class="num">01</span>Infra — LMS VM</a>
-<a href="02-infra-db-vm.html"><span class="num">02</span>Infra — DB VM</a>
-<a href="03-redteam.html"><span class="num">03</span>Red Team</a>
-<a href="04-blueteam-deteksi.html"><span class="num">04</span>Blue Team — Deteksi</a>
-<a href="05-blueteam-respons.html"><span class="num">05</span>Blue Team — Respons</a>
-<a href="06-instalasi.html"><span class="num">06</span>Instalasi (OVA)</a>
+      <a href="index.html"><span class="n">◆</span> Beranda</a>
+      <div class="nav-sep">Infrastruktur</div>
+      <a href="00-arsitektur.html" class="active"><span class="n">00</span> Arsitektur & Topologi</a>
+      <a href="01-infra-lms-vm.html"><span class="n">01</span> Infrastruktur — LMS VM</a>
+      <a href="02-infra-db-vm.html"><span class="n">02</span> Infrastruktur — DB VM</a>
+      <div class="nav-sep">Serangan</div>
+      <a href="03-redteam.html"><span class="n">03</span> Red Team (21 Langkah)</a>
+      <div class="nav-sep">Deteksi & Respons</div>
+      <a href="04-blueteam-deteksi.html"><span class="n">04</span> Blue Team — Deteksi</a>
+      <a href="05-blueteam-respons.html"><span class="n">05</span> Blue Team — Respons</a>
+      <div class="nav-sep">Deploy</div>
+      <a href="06-instalasi.html"><span class="n">06</span> Instalasi (OVA)</a>
     </nav>
+    <div class="side-note">
+      Repo: <strong>github.com/wiyky/skylearn-cyber-kill-chain-lab</strong><br><br>
+      Lab Cyber Kill Chain — PKL BSSN Kelompok 11. Infrastruktur + Red Team + Blue Team.
+    </div>
   </aside>
   <main>
-    <div class="breadcrumb"><a href="index.html">Dokumentasi</a> &rsaquo; 00 Arsitektur & Topologi</div>
-    <h1 id="00-arsitektur-topologi-jaringan">00 — Arsitektur &amp; Topologi Jaringan</h1>
-<p>Lab mensimulasikan infrastruktur e-learning <strong>SkyLearn LMS "Universitas XYZ"</strong> yang terintegrasi dengan database akademik, lengkap dengan monitoring Wazuh SIEM — lalu diserang end-to-end dari sebuah mesin Kali.</p>
-<blockquote>
-<p><strong>Insiden <code>INC-20261214-001</code></strong> (14 Desember 2026): rangkaian 21 langkah serangan berujung pada eksfiltrasi + perusakan data akademik ~5.000 mahasiswa.</p>
-</blockquote>
-<hr />
-<h2 id="tiga-zona">🗺️ Tiga Zona</h2>
-<pre><code>┌────────────────────────────────────────────────────────────────────────┐
+    <header class="hero">
+      <div class="kicker">SkyLearn Cyber Kill Chain Lab · Kelompok 11</div>
+      <h1>00 — Arsitektur &amp; Topologi Jaringan</h1>
+    </header>
+    <div class="intro"><p>Lab mensimulasikan infrastruktur e-learning <strong>SkyLearn LMS "Universitas XYZ"</strong> yang terintegrasi dengan database akademik, lengkap dengan monitoring Wazuh SIEM — lalu diserang end-to-end dari sebuah mesin Kali.</p>
+<div class="callout"><p><strong>Insiden <code>INC-20261214-001</code></strong> (14 Desember 2026): rangkaian 21 langkah serangan berujung pada eksfiltrasi + perusakan data akademik ~5.000 mahasiswa.</p>
+</div>
+<hr /></div>
+<section id="sec-1"><div class="sec-head"><span class="sec-num">01</span><h2>🗺️ Tiga Zona</h2></div>
+
+<div class="codeblock"><div class="code-top"><span>SHELL</span><button class="copy-btn" type="button">Copy</button></div><pre><code>┌────────────────────────────────────────────────────────────────────────┐
 │                         LAB CYBER KILL CHAIN                              │
 │                                                                           │
 │   ZONA PENYERANG            ZONA APLIKASI              ZONA DATA           │
@@ -51,8 +61,8 @@
 │                          │   index wazuh-alerts-*  → repo Blue Team  │     │
 │                          └──────────────────────────────────────────┘     │
 └────────────────────────────────────────────────────────────────────────┘
-</code></pre>
-<table>
+</code></pre></div>
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Zona</th>
@@ -82,10 +92,13 @@
 <td>Menerima log dari agent LMS-VM (017) &amp; DB-VM (015)</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <hr />
-<h2 id="peta-aset-ip">🌐 Peta Aset &amp; IP</h2>
-<table>
+
+</section>
+<section id="sec-2"><div class="sec-head"><span class="sec-num">02</span><h2>🌐 Peta Aset &amp; IP</h2></div>
+
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Aset</th>
@@ -115,9 +128,9 @@
 <td>Index <code>wazuh-alerts-*</code></td>
 </tr>
 </tbody>
-</table>
-<h3 id="port-arah-komunikasi">Port &amp; arah komunikasi</h3>
-<table>
+</table></div>
+<h3>Port &amp; arah komunikasi</h3>
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Dari</th>
@@ -158,13 +171,15 @@
 <td>Pengiriman log &amp; enrolment</td>
 </tr>
 </tbody>
-</table>
-<blockquote>
-<p><strong>Segmentasi yang memaksa jalur serangan:</strong> DB-VM hanya menerima <code>5432</code> dari <code>10.10.0.10</code> (<code>pg_hba.conf</code> + UFW); Kali tak bisa menyentuh DB langsung. Attacker <strong>wajib</strong> kuasai LMS dulu → pivot. Semua jejak egress <code>4444</code>/<code>5555</code> menjadi anomali yang ditangkap Wazuh.</p>
-</blockquote>
+</table></div>
+<div class="callout"><p><strong>Segmentasi yang memaksa jalur serangan:</strong> DB-VM hanya menerima <code>5432</code> dari <code>10.10.0.10</code> (<code>pg_hba.conf</code> + UFW); Kali tak bisa menyentuh DB langsung. Attacker <strong>wajib</strong> kuasai LMS dulu → pivot. Semua jejak egress <code>4444</code>/<code>5555</code> menjadi anomali yang ditangkap Wazuh.</p>
+</div>
 <hr />
-<h2 id="stack-di-lms-vm-docker">🧱 Stack di LMS-VM (Docker)</h2>
-<pre><code>Kali :80
+
+</section>
+<section id="sec-3"><div class="sec-head"><span class="sec-num">03</span><h2>🧱 Stack di LMS-VM (Docker)</h2></div>
+
+<div class="codeblock"><div class="code-top"><span>SHELL</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Kali :80
    │
    ▼
 ┌────────────────────┐  proxy :8000  ┌────────────────┐
@@ -177,13 +192,16 @@
                      ┌───────────┐                      ┌──────────┐
                      │ mariadb   │ tabUser, __Auth      │ redis    │
                      └───────────┘                      └──────────┘
-</code></pre>
+</code></pre></div>
 <p>4 container: <code>lms-waf-1</code>, <code>lms-frappe-1</code>, <code>lms-mariadb-1</code>, <code>lms-redis-1</code>.
 - <strong>MariaDB</strong> → akun &amp; autentikasi Frappe (<code>tabUser</code>, <code>__Auth</code>).
 - <strong>PostgreSQL (DB-VM)</strong> → data akademik sensitif terenkripsi.</p>
 <hr />
-<h2 id="tiga-celah-akar-sengaja-ditanam">🩹 Tiga Celah Akar (sengaja ditanam)</h2>
-<table>
+
+</section>
+<section id="sec-4"><div class="sec-head"><span class="sec-num">04</span><h2>🩹 Tiga Celah Akar (sengaja ditanam)</h2></div>
+
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Celah</th>
@@ -203,21 +221,19 @@
 <td>08</td>
 </tr>
 <tr>
-<td><strong>CVE-2019-8341</strong> SSTI Jinja2</td>
+<td><strong>CVE-2019-8341</strong> / <strong>CWE-1336</strong> SSTI Jinja2 <em>(OWASP A03:2021 Injection)</em></td>
 <td>Render template mentah pada Generate PDF Laporan Akademik</td>
 <td>09 → 10</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Ditambah <strong>CWE-312</strong> (kredensial plaintext di <code>site_config.json</code>) dan <strong>CWE-284</strong> (akses DB berlebih) sebagai pengungkit lateral movement.</p>
 <p>Detail build &amp; kerentanan: <a href="01-infra-lms-vm.html">01-infra-lms-vm.md</a> · <a href="02-infra-db-vm.html">02-infra-db-vm.md</a>.
 Narasi serangan: <a href="03-redteam.html">03-redteam.md</a>. Deteksi: <a href="04-blueteam-deteksi.html">04-blueteam-deteksi.md</a>.</p>
-    <div class="pager"><a class="prev" href="index.html"><small>&larr; Sebelumnya</small>Beranda</a><a class="next" href="01-infra-lms-vm.html"><small>Berikutnya &rarr;</small>01 Infra — LMS VM</a></div>
-    <div class="footer">
-      SkyLearn Cyber Kill Chain Lab · PKL BSSN Dit. KSS PM · Kelompok 11 ·
-      Politeknik Siber dan Sandi Negara ·
-      <a href="https://github.com/iifianxx/skylearn-incident-demo">Repo Blue Team tim</a>
-    </div>
+</section>
+
+    <div class="pager"><a href="index.html">← Beranda</a><a href="01-infra-lms-vm.html">01 Infrastruktur — LMS VM →</a></div>
+    <div class="footer-note">SkyLearn Cyber Kill Chain Lab &middot; Kelompok 11 &middot; Politeknik Siber dan Sandi Negara</div>
   </main>
 </div>
 <script src="assets/app.js"></script>

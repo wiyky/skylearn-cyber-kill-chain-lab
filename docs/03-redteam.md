@@ -2,7 +2,7 @@
 
 Serangan dijalankan dari **Kali `10.10.0.5`** terhadap **LMS "Universitas XYZ"** (web `192.168.43.159` / host-only `10.10.0.10`), lalu pivot ke **DB-VM `10.10.0.3`** (`skylearn_corp`).
 
-Urutan 21 langkah di bawah **disinkronkan satu-per-satu** dengan 21 rule deteksi Wazuh di [04-blueteam-deteksi.md](04-blueteam-deteksi.md) dan matriks total di [05-blueteam-respons.md](05-blueteam-respons.md). Tiga celah akar yang dirangkai: **CWE-200** (information disclosure), **CWE-285** (Broken Access Control), dan **CVE-2019-8341** (SSTI Jinja2).
+Urutan 21 langkah di bawah **disinkronkan satu-per-satu** dengan 21 rule deteksi Wazuh di [04-blueteam-deteksi.md](04-blueteam-deteksi.md) dan matriks total di [05-blueteam-respons.md](05-blueteam-respons.md). Tiga celah akar yang dirangkai: **CWE-200** (information disclosure), **CWE-285** (Broken Access Control), dan **CVE-2019-8341** / **CWE-1336** (SSTI Jinja2, OWASP A03:2021).
 
 > ⚠️ Lab terkontrol & terisolasi. Semua IP, kredensial, dan data bersifat sintetis untuk edukasi.
 
@@ -85,7 +85,7 @@ Endpoint menerima field `roles` tanpa whitelist → akun mahasiswa naik jadi **I
 
 ## Fase 4B — SSTI & RCE (Langkah 09–10)
 
-### 09. Server-Side Template Injection — Jinja2 *(CVE-2019-8341)*
+### 09. Server-Side Template Injection — Jinja2 *(CVE-2019-8341 / CWE-1336 · OWASP A03:2021)*
 PoC aritmetika pada fitur **Generate PDF Laporan Akademik** (dan widget preview):
 ```bash
 curl -s -X POST http://10.10.0.10/api/method/lms.api.course_search_preview \

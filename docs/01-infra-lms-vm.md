@@ -81,7 +81,7 @@ LMS-VM sengaja memuat **tiga celah akar** yang dirangkai pada rantai 21 langkah 
 |-------|----------|----------|
 | **CWE-200** Information Disclosure | `GET /api/method/lms.lms.api.get_lms_settings` (allow_guest) | Bocorkan format akun mahasiswa + default password. Modul lab juga mengekspos `get_mahasiswa_list` (CSV 5.000 maba). |
 | **CWE-285** Broken Access Control | `POST /api/method/lms.lms.api.update_profile_settings` | Mass assignment: terima field `roles` → mahasiswa naik jadi Instructor. Modul lab juga punya `dosen_upload_materi` (upload tanpa cek role) + `run_materi_script` (RCE). |
-| **CVE-2019-8341** SSTI Jinja2 | Generate PDF Laporan Akademik / `course_search_preview` | Render template mentah tanpa `SandboxedEnvironment` → `{{7*7}}` = `49`, `subprocess.Popen` → RCE. |
+| **CVE-2019-8341** / **CWE-1336** SSTI Jinja2 *(OWASP A03:2021)* | Generate PDF Laporan Akademik / `course_search_preview` | Render template mentah tanpa `SandboxedEnvironment` → `{{7*7}}` = `49`, `subprocess.Popen` → RCE. |
 
 ```
 # PoC SSTI

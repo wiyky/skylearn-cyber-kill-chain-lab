@@ -94,7 +94,7 @@ Kali :80
 |-------|--------|----------------------|
 | **CWE-200** Information Disclosure | `get_lms_settings` (allow_guest) bocorkan default password | 06 → 07 |
 | **CWE-285** Broken Access Control | `update_profile_settings` terima field `roles` (mass assignment) | 08 |
-| **CVE-2019-8341** SSTI Jinja2 | Render template mentah pada Generate PDF Laporan Akademik | 09 → 10 |
+| **CVE-2019-8341** / **CWE-1336** SSTI Jinja2 *(OWASP A03:2021 Injection)* | Render template mentah pada Generate PDF Laporan Akademik | 09 → 10 |
 
 Ditambah **CWE-312** (kredensial plaintext di `site_config.json`) dan **CWE-284** (akses DB berlebih) sebagai pengungkit lateral movement.
 
