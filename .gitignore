@@ -1,0 +1,24 @@
+# Attack artifacts (jangan commit loot & log hasil run)
+attack/loot_*/
+attack/attack_log_*.txt
+*.loot
+
+# Berkas besar / binary image rootfs (ambil terpisah)
+*.tar
+*.tgz
+*.tar.gz
+*.qcow2
+*.vdi
+*.vmdk
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+seed_mahasiswa.sql

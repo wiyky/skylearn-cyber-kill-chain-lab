@@ -1,0 +1,133 @@
+<!--
+  Wazuh Custom Rules — Serangan 2 (BAC + File Upload + PrivEsc + Exfil)
+  Tambahkan ke: /var/ossec/etc/rules/local_rules.xml (Wazuh Manager)
+  JANGAN overwrite — append ke bagian bawah file yang sudah ada!
+  Kelompok 11 — PKL BSSN Dit.KSS PM
+-->
+
+<!-- Phase 1 Recon — sudah ada rules 100200, 100211, 100500 untuk Serangan 1 -->
+
+<!-- Phase 3: Login valid pakai akun bocor dari CSV -->
+<group name="local,web,auth,s2_delivery,">
+  <rule id="100310" level="10">
+    <if_group>web</if_group>
+    <match>POST /login</match>
+    <description>Login berhasil ke LMS dari $(srcip) — potensi akun bocor dipakai</description>
+    <mitre><id>T1078</id></mitre>
+    <group>valid_accounts,</group>
+  </rule>
+
+  <rule id="100311" level="8">
+    <if_group>web</if_group>
+    <match>/files/akun_maba_2026.csv</match>
+    <description>File CSV akun mahasiswa diakses dari $(srcip) — Information Disclosure</description>
+    <mitre><id>T1552.001</id></mitre>
+    <group>info_disclosure,</group>
+  </rule>
+</group>
+
+<!-- Phase 4: BAC + File Upload + RCE -->
+<group name="local,web,exploit,s2_exploitation,">
+  <rule id="100320" level="13">
+    <if_group>web</if_group>
+    <match>dosen_upload_materi</match>
+    <description>SERANGAN: Endpoint upload dosen diakses dari $(srcip) — potensi BAC A01:2025</description>
+    <mitre><id>T1190</id></mitre>
+    <group>bac,file_upload,</group>
+  </rule>
+
+  <rule id="100321" level="14">
+    <if_group>web</if_group>
+    <match>run_materi_script</match>
+    <description>SERANGAN KRITIS: Eksekusi skrip via run_materi_script dari $(srcip) — RCE T1505.003</description>
+    <mitre><id>T1505.003</id></mitre>
+    <group>rce,webshell,</group>
+  </rule>
+
+  <rule id="100322" level="13">
+    <if_group>web</if_group>
+    <match>/files/materi/</match>
+    <regex>\.py|\.sh|\.rb|\.pl</regex>
+    <description>File eksekutable diakses dari direktori materi — potensi webshell dijalankan</description>
+    <mitre><id>T1505.003</id></mitre>
+    <group>webshell,</group>
+  </rule>
+</group>
+
+<!-- Phase 4: PrivEsc via sudo -->
+<group name="local,privesc,s2_exploitation,">
+  <rule id="100330" level="15">
+    <decoded_as>json</decoded_as>
+    <field name="log">sudo</field>
+    <match>python3</match>
+    <description>KRITIS: sudo python3 dieksekusi — potensi privilege escalation T1548.003</description>
+    <mitre><id>T1548.003</id></mitre>
+    <group>privesc,sudo,</group>
+  </rule>
+</group>
+
+<!-- Phase 5: Credential access -->
+<group name="local,credential_access,s2_installation,">
+  <rule id="100340" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="log">site_config.json</field>
+    <description>File konfigurasi site_config.json diakses — potensi credential harvesting T1552.001</description>
+    <mitre><id>T1552.001</id></mitre>
+    <group>cred_access,</group>
+  </rule>
+
+  <rule id="100341" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="log">useradd</field>
+    <description>User baru dibuat di sistem — potensi backdoor account T1136.001</description>
+    <mitre><id>T1136.001</id></mitre>
+    <group>persistence,backdoor,</group>
+  </rule>
+</group>
+
+<!-- Phase 6: Lateral Movement ke DB VM -->
+<group name="local,lateral_movement,s2_c2,">
+  <rule id="100350" level="13">
+    <decoded_as>json</decoded_as>
+    <field name="log">psql</field>
+    <description>PostgreSQL client dijalankan dari container — lateral movement ke DB VM T1021</description>
+    <mitre><id>T1021</id></mitre>
+    <group>lateral_movement,database,</group>
+  </rule>
+
+  <rule id="100351" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="log">10.10.0.3</field>
+    <description>Koneksi ke DB VM (10.10.0.3) terdeteksi dari container LMS</description>
+    <mitre><id>T1021.001</id></mitre>
+    <group>lateral_movement,</group>
+  </rule>
+</group>
+
+<!-- Phase 7: Exfiltration -->
+<group name="local,exfiltration,s2_actions,">
+  <rule id="100360" level="14">
+    <decoded_as>json</decoded_as>
+    <field name="log">pg_dump</field>
+    <description>KRITIS: pg_dump dieksekusi — potensi eksfiltrasi database T1560.001</description>
+    <mitre><id>T1560.001</id></mitre>
+    <group>exfil,data_theft,</group>
+  </rule>
+
+  <rule id="100361" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="log">history -c</field>
+    <description>history -c dijalankan — penghapusan jejak T1070.003</description>
+    <mitre><id>T1070.003</id></mitre>
+    <group>defense_evasion,antiforensic,</group>
+  </rule>
+
+  <rule id="100362" level="13">
+    <decoded_as>json</decoded_as>
+    <field name="log">nc</field>
+    <match>10.10.0.5</match>
+    <description>netcat ke IP Kali (10.10.0.5) — potensi eksfiltrasi data T1041</description>
+    <mitre><id>T1041</id></mitre>
+    <group>exfil,</group>
+  </rule>
+</group>

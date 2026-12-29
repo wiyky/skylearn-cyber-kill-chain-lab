@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 — Blue Team Deteksi</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <aside class="sidebar">
+    <div class="brand">SkyLearn Cyber Kill Chain Lab<small>PKL BSSN — Kelompok 11</small></div>
+    <nav>
+<a href="index.html">Beranda</a>
+<a href="00-arsitektur.html"><span class="num">00</span>Arsitektur & Topologi</a>
+<a href="01-infra-lms-vm.html"><span class="num">01</span>Infra — LMS VM</a>
+<a href="02-infra-db-vm.html"><span class="num">02</span>Infra — DB VM</a>
+<a href="03-redteam.html"><span class="num">03</span>Red Team</a>
+<a href="04-blueteam-deteksi.html" class="active"><span class="num">04</span>Blue Team — Deteksi</a>
+<a href="05-blueteam-respons.html"><span class="num">05</span>Blue Team — Respons</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="breadcrumb"><a href="index.html">Dokumentasi</a> &rsaquo; 04 Blue Team — Deteksi</div>
+    <h1 id="04-blue-team-deteksi-dengan-wazuh-siem-21-rules">04 — Blue Team: Deteksi dengan Wazuh SIEM (21 Rules)</h1>
+<p>Setiap langkah di <a href="03-redteam.html">playbook Red Team</a> dideteksi oleh Wazuh menggunakan logika <strong>Parent Rule → Child Rule</strong>. Halaman ini selaras dengan repo tim <strong><a href="https://github.com/iifianxx/skylearn-incident-demo">skylearn-incident-demo</a></strong> (sudut pandang SOC lengkap + 67 screenshot bukti).</p>
+<blockquote>
+<p><strong>Tiket insiden <code>INC-20261214-001</code></strong> (Senin, 14 Desember 2026 ~14:05 WIB): mahasiswa tidak dapat login SkyLearn LMS (<em>"Email atau kata sandi salah"</em>) dan data akademik hilang. Investigasi dari sisi SOC via <strong>Wazuh SIEM</strong> + akuisisi forensik 2-VM, kerangka <strong>NIST SP 800-61 Rev. 3</strong>.</p>
+</blockquote>
+<hr />
+<h2 id="1-peta-aset-telemetri">1. Peta Aset &amp; Telemetri</h2>
+<table>
+<thead>
+<tr>
+<th>Aset</th>
+<th>IP Lab</th>
+<th>Sumber log aktif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>LMS-VM</strong></td>
+<td><code>192.168.43.159</code> / <code>10.10.0.10</code></td>
+<td>Nginx access, WAF ModSecurity (<code>waf-audit.log</code>), Auditd, Bash Trap, Firewall egress, Suricata (<code>eve.json</code>), Wazuh FIM, MariaDB Audit</td>
+</tr>
+<tr>
+<td><strong>DB-VM</strong></td>
+<td><code>10.10.0.3</code> (<code>skylearn_corp</code>)</td>
+<td>PostgreSQL (<code>pglog</code>), Suricata</td>
+</tr>
+<tr>
+<td><strong>Wazuh SIEM</strong></td>
+<td>index <code>wazuh-alerts-*</code></td>
+<td>Korelasi Parent→Child rule</td>
+</tr>
+</tbody>
+</table>
+<h3 id="parent-rule-sumber-child-rule-klasifikasi">Parent Rule (sumber) → Child Rule (klasifikasi)</h3>
+<table>
+<thead>
+<tr>
+<th>Parent Rule</th>
+<th>Sumber</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>31100/31101/31104/31108</code>, <code>31151</code></td>
+<td>Nginx access (bawaan Wazuh)</td>
+</tr>
+<tr>
+<td><code>100011</code></td>
+<td>WAF ModSecurity audit (JSON)</td>
+</tr>
+<tr>
+<td><code>100012/100013</code>, <code>80700</code></td>
+<td>Auditd</td>
+</tr>
+<tr>
+<td><code>100014/100015</code></td>
+<td>Bash Trap</td>
+</tr>
+<tr>
+<td><code>100016</code></td>
+<td>PostgreSQL log</td>
+</tr>
+<tr>
+<td><code>100017</code></td>
+<td>MariaDB audit</td>
+</tr>
+<tr>
+<td><code>4100</code></td>
+<td>Firewall egress</td>
+</tr>
+<tr>
+<td><code>86601</code></td>
+<td>Suricata IDS</td>
+</tr>
+<tr>
+<td><code>550/554</code></td>
+<td>Wazuh FIM (file berubah / baru)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Prinsip: Parent Rule menangkap telemetri mentah (sering Level 0). Child Rule menyaring pola spesifik serangan dan menaikkan level alert.</p>
+</blockquote>
+<hr />
+<h2 id="2-investigasi-berurutan-filter-dql-per-fase">2. Investigasi Berurutan — Filter DQL per Fase</h2>
+<p>Set Time Picker Wazuh Discover ke <strong><code>Dec 14, 2026 @ 13:15 — 14:10 WIB</code></strong>.</p>
+<pre><code class="language-text"># Fase 1 — Reconnaissance &amp; Information Disclosure
+rule.id:(100100 OR 100101 OR 100103 OR 100104 OR 100105 OR 100106 OR 100107 OR 100108 OR 100109 OR 100116)
+
+# Fase 2 &amp; 3 — Initial Access &amp; Broken Access Control
+rule.id:(100201 OR 100202 OR 100300 OR 100301)
+
+# Fase 4 — SSTI Jinja2 &amp; Reverse Shell RCE
+rule.id:(100401 OR 100402 OR 100403)
+
+# Fase 5 &amp; 6 — Post-Exploitation, Persistence, DB Dump
+rule.id:(100501 OR 100502 OR 100503 OR 100601 OR 100602)
+
+# Fase 7 — Staging, Ransomware, Exfiltration, Destruction, Cover Tracks
+rule.id:(100701 OR 100702 OR 100703 OR 100704 OR 100705 OR 100706)
+</code></pre>
+<hr />
+<h2 id="3-rincian-21-rule-deteksi">3. Rincian 21 Rule Deteksi</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Rule</th>
+<th>Lvl</th>
+<th>Deteksi</th>
+<th>Jalur log (Parent)</th>
+<th>MITRE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td><strong>100109</strong></td>
+<td>10</td>
+<td>Nmap HTTP probe (<code>Nmap Scripting Engine</code>)</td>
+<td>Nginx, WAF (100011)</td>
+<td>T1595.002</td>
+</tr>
+<tr>
+<td>02</td>
+<td><strong>100103</strong></td>
+<td>8</td>
+<td>WhatWeb fingerprinting</td>
+<td>Nginx, WAF</td>
+<td>T1595.002</td>
+</tr>
+<tr>
+<td>03</td>
+<td><strong>100104</strong></td>
+<td>10</td>
+<td>Nikto (nama tool + path uji <code>/etc/passwd</code>, <code>../../</code>)</td>
+<td>Nginx (31104), WAF</td>
+<td>T1595.002</td>
+</tr>
+<tr>
+<td>04</td>
+<td><strong>100105</strong></td>
+<td>10</td>
+<td>Gobuster dir brute-force (UA + 404 beruntun 31151)</td>
+<td>Nginx, WAF</td>
+<td>T1595.003</td>
+</tr>
+<tr>
+<td>05</td>
+<td><strong>100106</strong></td>
+<td>10</td>
+<td>ffuf API fuzzing (<code>Fuzz Faster U Fool</code>)</td>
+<td>Nginx, WAF</td>
+<td>T1595.003</td>
+</tr>
+<tr>
+<td>06</td>
+<td><strong>100107</strong></td>
+<td>10</td>
+<td>Info disclosure <code>get_lms_settings</code> <em>(CWE-200)</em></td>
+<td>Nginx</td>
+<td>T1589.001</td>
+</tr>
+<tr>
+<td>07</td>
+<td><strong>100202</strong></td>
+<td>12</td>
+<td>Initial Access: login sukses <strong>berkorelasi</strong> dgn 100107 (IP sama, ≤1 jam)</td>
+<td>Nginx (100201)</td>
+<td>T1078, T1589.001</td>
+</tr>
+<tr>
+<td>08</td>
+<td><strong>100301</strong></td>
+<td>13</td>
+<td>BAC mass assignment (<code>roleId 10701/10702</code>) <em>(CWE-285)</em></td>
+<td>WAF (100011)</td>
+<td>T1098</td>
+</tr>
+<tr>
+<td>09</td>
+<td><strong>100401</strong></td>
+<td>14</td>
+<td>SSTI Jinja2 (<code>{{7*7}}</code>, <code>__class__</code>/<code>Popen</code>/<code>lipsum</code>, CRS 934180/934200) <em>(CVE-2019-8341)</em></td>
+<td>Nginx, WAF</td>
+<td>T1190, T1059.006</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>100402</strong></td>
+<td>15</td>
+<td>Reverse shell/RCE (<code>/dev/tcp/</code>, HEX, egress→<code>10.10.0.5</code>, Suricata)</td>
+<td>Auditd, Bash Trap, FW (4100), Suricata</td>
+<td>T1059.004</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>100501</strong></td>
+<td>9</td>
+<td>Post-exploit recon (<code>whoami/id/uname/ss/...</code>)</td>
+<td>Auditd, Bash Trap</td>
+<td>T1033, T1082</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>100502</strong></td>
+<td>12</td>
+<td>Credential harvest <code>site_config.json</code> <em>(CWE-312)</em></td>
+<td>Auditd, Bash Trap, FIM (550)</td>
+<td>T1552.001</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>100503</strong></td>
+<td>13</td>
+<td>Persistence crontab (bukan <code>-r</code>)</td>
+<td>Auditd, Bash Trap, FIM (554)</td>
+<td>T1053.003</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>100601</strong></td>
+<td>12</td>
+<td>MariaDB dump <code>tabUser</code>/<code>__Auth</code> (tanpa WHERE)</td>
+<td>Auditd, Bash Trap, MariaDB (100017)</td>
+<td>T1005, T1555</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>100602</strong></td>
+<td>13</td>
+<td>PostgreSQL pivot/dump ke <code>10.10.0.3</code> <em>(CWE-284)</em></td>
+<td>Auditd, Bash Trap, PG (100016), Suricata</td>
+<td>T1021, T1005</td>
+</tr>
+<tr>
+<td>16</td>
+<td><strong>100701</strong></td>
+<td>12</td>
+<td>Data staging/arsip di <code>/tmp</code> (<code>tar/gzip</code>, <code>.sql/.enc</code>)</td>
+<td>Auditd, Bash Trap, FIM (554)</td>
+<td>T1560.001, T1074.001</td>
+</tr>
+<tr>
+<td>17</td>
+<td><strong>100702</strong></td>
+<td>15</td>
+<td>Ransomware OpenSSL (<code>openssl enc</code>, <code>pass:</code>)</td>
+<td>Auditd, Bash Trap</td>
+<td>T1486</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>100703</strong></td>
+<td>15</td>
+<td>Exfiltration port <strong>5555</strong> (<code>/dev/tcp/&lt;h&gt;/5555</code>, DPT=5555)</td>
+<td>Auditd, Bash Trap, FW (4100), Suricata</td>
+<td>T1041</td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>100704</strong></td>
+<td>15</td>
+<td>DB destruction <code>TRUNCATE</code>/<code>DELETE</code></td>
+<td>Auditd, Bash Trap, PG, MariaDB</td>
+<td>T1485</td>
+</tr>
+<tr>
+<td>20</td>
+<td><strong>100705</strong></td>
+<td>15</td>
+<td>Ransom note (<code>RANSOM_NOTE</code>, <code>YOUR DATA HAS BEEN ENCRYPTED</code>)</td>
+<td>Auditd, Bash Trap, FIM (554/550)</td>
+<td>T1486</td>
+</tr>
+<tr>
+<td>21</td>
+<td><strong>100706</strong></td>
+<td>13</td>
+<td>Anti-forensics (<code>history -c</code>, <code>&gt; *.log</code>, <code>crontab -r</code>, <code>rm /tmp</code>)</td>
+<td>Auditd, Bash Trap</td>
+<td>T1070.003, T1070.002</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-contoh-rule-korelasi-attack-chain-100202">4. Contoh Rule — Korelasi Attack Chain (100202)</h2>
+<p>Login berhasil biasa (<code>100201</code>) hanya Level 5. Namun jika <strong>didahului</strong> akses <code>get_lms_settings</code> (<code>100107</code>) dari IP yang sama dalam 1 jam, Child Rule <code>100202</code> menaikkannya ke <strong>Level 12</strong> — membuktikan kredensial bocor benar-benar dipakai untuk Initial Access.</p>
+<pre><code class="language-xml">&lt;rule id=&quot;100202&quot; level=&quot;12&quot; timeframe=&quot;3600&quot;&gt;
+  &lt;if_sid&gt;100201&lt;/if_sid&gt;
+  &lt;if_matched_sid&gt;100107&lt;/if_matched_sid&gt;
+  &lt;same_source_ip /&gt;
+  &lt;description&gt;Attack Chain: leaked-credential login (Initial Access)&lt;/description&gt;
+  &lt;mitre&gt;&lt;id&gt;T1078&lt;/id&gt;&lt;id&gt;T1589.001&lt;/id&gt;&lt;/mitre&gt;
+  &lt;group&gt;attack_chain,initial_access,&lt;/group&gt;
+&lt;/rule&gt;
+</code></pre>
+<h3 id="contoh-rule-reverse-shell-100402-level-15">Contoh Rule — Reverse Shell (100402, Level 15)</h3>
+<p>Menyatukan 4 lapis telemetri (kernel Auditd, shell Bash Trap, firewall egress, Suricata IDS) dan menerjemahkan argumen HEX Auditd (<code>2F6465762F746370</code> = <code>/dev/tcp</code>). Mengecualikan pola crontab &amp; port 5555 agar tidak bentrok dengan rule Persistence (100503) &amp; Exfiltration (100703).</p>
+<hr />
+<h2 id="5-operasional">5. Operasional</h2>
+<pre><code class="language-bash"># Restart Manager setelah ubah rule (di host Wazuh Manager)
+docker exec single-node-wazuh.manager-1 /var/ossec/bin/wazuh-control restart
+# Verifikasi: Security Events → rule.id:100401 (SSTI), rule.id:100704 (destruction)
+</code></pre>
+<p><strong>Catatan pengelolaan <code>local_rules.xml</code>:</strong> edit dengan Python/manual (jangan <code>sed</code>/<code>cat &gt;</code>), jaga ID unik, versi agent = Manager. Salinan rule skenario tersedia di <a href="../lms-vm/wazuh/wazuh_rules_serangan2.xml"><code>lms-vm/wazuh/wazuh_rules_serangan2.xml</code></a>.</p>
+<p>➡️ Lanjut ke respons insiden: <strong><a href="05-blueteam-respons.html">05-blueteam-respons.md</a></strong>.</p>
+    <div class="pager"><a class="prev" href="03-redteam.html"><small>&larr; Sebelumnya</small>03 Red Team</a><a class="next" href="05-blueteam-respons.html"><small>Berikutnya &rarr;</small>05 Blue Team — Respons</a></div>
+    <div class="footer">
+      SkyLearn Cyber Kill Chain Lab · PKL BSSN Dit. KSS PM · Kelompok 11 ·
+      Politeknik Siber dan Sandi Negara ·
+      <a href="https://github.com/iifianxx/skylearn-incident-demo">Repo Blue Team tim</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

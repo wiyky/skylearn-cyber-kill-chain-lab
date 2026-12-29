@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 — Infrastruktur LMS VM</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <aside class="sidebar">
+    <div class="brand">SkyLearn Cyber Kill Chain Lab<small>PKL BSSN — Kelompok 11</small></div>
+    <nav>
+<a href="index.html">Beranda</a>
+<a href="00-arsitektur.html"><span class="num">00</span>Arsitektur & Topologi</a>
+<a href="01-infra-lms-vm.html" class="active"><span class="num">01</span>Infra — LMS VM</a>
+<a href="02-infra-db-vm.html"><span class="num">02</span>Infra — DB VM</a>
+<a href="03-redteam.html"><span class="num">03</span>Red Team</a>
+<a href="04-blueteam-deteksi.html"><span class="num">04</span>Blue Team — Deteksi</a>
+<a href="05-blueteam-respons.html"><span class="num">05</span>Blue Team — Respons</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="breadcrumb"><a href="index.html">Dokumentasi</a> &rsaquo; 01 Infra — LMS VM</div>
+    <h1 id="01-infrastruktur-lms-vm">01 — Infrastruktur: LMS VM</h1>
+<p>LMS VM menjalankan <strong>Frappe LMS</strong> di dalam Docker, di belakang <strong>WAF ModSecurity</strong>. VM ini adalah titik masuk pertama attacker (lewat HTTP :80) sekaligus pijakan untuk pivot ke DB VM.</p>
+<ul>
+<li><strong>OS:</strong> Ubuntu Server 22.04 LTS</li>
+<li><strong>IP operasional:</strong> <code>10.10.0.10</code> (Host-Only, <code>enp0s8</code>)</li>
+<li><strong>IP manajemen:</strong> <code>192.168.100.140</code> (Bridged)</li>
+<li><strong>Engine:</strong> Docker + Docker Compose</li>
+</ul>
+<p>Berkas provisioning ada di <a href="../lms-vm/"><code>lms-vm/</code></a>.</p>
+<hr />
+<h2 id="1-stack-docker">1. Stack Docker</h2>
+<p>Stack didefinisikan di <a href="../lms-vm/docker-compose.yml"><code>lms-vm/docker-compose.yml</code></a> dengan 4 service:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Image</th>
+<th>Port (host)</th>
+<th>Peran</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>waf</code></td>
+<td><code>owasp/modsecurity-crs:nginx-alpine</code></td>
+<td><code>80 → 8080</code></td>
+<td>Reverse proxy + ModSecurity CRS</td>
+</tr>
+<tr>
+<td><code>frappe</code></td>
+<td><code>lms-frappe:xyz</code></td>
+<td><code>8001 → 8000</code>, <code>9000</code></td>
+<td>Aplikasi Frappe LMS</td>
+</tr>
+<tr>
+<td><code>mariadb</code></td>
+<td><code>mariadb:10.8</code></td>
+<td>internal</td>
+<td>DB operasional Frappe</td>
+</tr>
+<tr>
+<td><code>redis</code></td>
+<td><code>redis:alpine</code></td>
+<td>internal</td>
+<td>Cache / queue / socketio</td>
+</tr>
+</tbody>
+</table>
+<p>Poin penting dari compose:</p>
+<pre><code class="language-yaml">waf:
+  image: owasp/modsecurity-crs:nginx-alpine
+  environment:
+    - MODSEC_RULE_ENGINE=DetectionOnly   # WAF mode deteksi (tidak memblokir)
+    - BACKEND=http://frappe:8000
+    - PARANOIA=1
+    - ANOMALY_INBOUND=5
+    - ANOMALY_OUTBOUND=4
+  ports:
+    - &quot;80:8080&quot;
+</code></pre>
+<blockquote>
+<p><strong>Desain lab:</strong> WAF sengaja dijalankan dalam mode <strong><code>DetectionOnly</code></strong>. Serangan tidak diblokir, tapi tiap payload dicatat ke audit log ModSecurity — sumber telemetri penting bagi Wazuh (lihat repo Blue Team). Ini membuat jejak serangan terlihat jelas tanpa menghentikan demonstrasi Kill Chain.</p>
+</blockquote>
+<p>MariaDB memakai volume eksternal <code>lms_mariadb-data</code> agar data site Frappe persisten lintas rebuild:</p>
+<pre><code class="language-yaml">volumes:
+  mariadb-data:
+    external: true
+    name: lms_mariadb-data
+</code></pre>
+<hr />
+<h2 id="2-inisialisasi-frappe">2. Inisialisasi Frappe</h2>
+<p>Container <code>frappe</code> menjalankan <a href="../lms-vm/init.sh"><code>lms-vm/init.sh</code></a> saat start. Script ini:</p>
+<ol>
+<li>Deteksi apakah bench sudah ada → kalau ya langsung <code>bench start</code>.</li>
+<li>Kalau belum: <code>bench init</code>, arahkan ke host <code>mariadb</code> &amp; <code>redis</code>, pasang app <code>payments</code> dan <code>lms</code>.</li>
+<li>Buat site <code>lms.localhost</code> (admin password di-set di sini), aktifkan <code>developer_mode</code>.</li>
+<li>Restore backup database bila tersedia.</li>
+</ol>
+<pre><code class="language-bash">bench new-site lms.localhost \
+    --force \
+    --mariadb-root-password 123 \
+    --admin-password Admin123! \
+    --no-mariadb-socket
+bench --site lms.localhost install-app lms
+bench --site lms.localhost set-config developer_mode 1
+</code></pre>
+<blockquote>
+<p><strong>Catatan menjalankan PHP/CLI di container:</strong> perintah bench/CLI dijalankan sebagai user aplikasi, mis. <code>docker exec -u frappe lms-frappe-1 bench ...</code>, untuk menghindari file milik root yang merusak izin <code>sites/</code>.</p>
+</blockquote>
+<hr />
+<h2 id="3-tiga-celah-yang-sengaja-ditanam">3. Tiga Celah yang Sengaja Ditanam</h2>
+<p>LMS-VM sengaja memuat <strong>tiga celah akar</strong> yang dirangkai pada rantai 21 langkah (lihat <a href="03-redteam.html">Red Team</a>). Modul &amp; endpoint rentan ada di <a href="../lms-vm/vuln/"><code>lms-vm/vuln/</code></a> — <a href="../lms-vm/vuln/dosen_vuln.py"><code>dosen_vuln.py</code></a> dan <a href="../lms-vm/vuln/setup_serangan2.sh"><code>setup_serangan2.sh</code></a>.</p>
+<table>
+<thead>
+<tr>
+<th>Celah</th>
+<th>Endpoint</th>
+<th>Perilaku</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CWE-200</strong> Information Disclosure</td>
+<td><code>GET /api/method/lms.lms.api.get_lms_settings</code> (allow_guest)</td>
+<td>Bocorkan format akun mahasiswa + default password. Modul lab juga mengekspos <code>get_mahasiswa_list</code> (CSV 5.000 maba).</td>
+</tr>
+<tr>
+<td><strong>CWE-285</strong> Broken Access Control</td>
+<td><code>POST /api/method/lms.lms.api.update_profile_settings</code></td>
+<td>Mass assignment: terima field <code>roles</code> → mahasiswa naik jadi Instructor. Modul lab juga punya <code>dosen_upload_materi</code> (upload tanpa cek role) + <code>run_materi_script</code> (RCE).</td>
+</tr>
+<tr>
+<td><strong>CVE-2019-8341</strong> SSTI Jinja2</td>
+<td>Generate PDF Laporan Akademik / <code>course_search_preview</code></td>
+<td>Render template mentah tanpa <code>SandboxedEnvironment</code> → <code>{{7*7}}</code> = <code>49</code>, <code>subprocess.Popen</code> → RCE.</td>
+</tr>
+</tbody>
+</table>
+<pre><code># PoC SSTI
+POST /api/method/lms.api.course_search_preview
+     query={{7*7}}        → 49   (Jinja2 unsandboxed)
+</code></pre>
+<blockquote>
+<p>Memetakan ke <strong>OWASP A01 (BAC)</strong>, <strong>A03 (Injection)</strong>, <strong>A05 (Misconfig)</strong>. Sengaja dibiarkan rentan sebagai bahan latihan deteksi &amp; respons. Perbaikannya dibahas di <a href="05-blueteam-respons.html#tahap-5--containment-eradication--hardening">05-blueteam-respons.md</a>.</p>
+</blockquote>
+<hr />
+<h2 id="4-kredensial-yang-ditanam-untuk-dipanen">4. Kredensial yang "Ditanam" untuk Dipanen</h2>
+<p>Agar skenario credential-harvesting realistis, konfigurasi kredensial DB VM diletakkan di berkas yang bisa dibaca setelah RCE:</p>
+<ul>
+<li><code>site_config.json</code> Frappe berisi <code>db_password</code> dan <code>enc_key</code>.</li>
+<li>Script <a href="../db-vm/plant-db-creds-on-lms.sh"><code>db-vm/plant-db-creds-on-lms.sh</code></a> menanam berkas konfigurasi berisi kredensial ke DB VM.</li>
+</ul>
+<p>Setelah attacker mendapat RCE sebagai user <code>frappe</code>, ia membaca berkas ini untuk memperoleh:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Contoh nilai (lab)</th>
+<th>Dipakai untuk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>db_host</code></td>
+<td><code>10.10.0.3</code></td>
+<td>Alamat DB VM</td>
+</tr>
+<tr>
+<td><code>db_password</code></td>
+<td><em>(nilai lab)</em></td>
+<td>Login PostgreSQL</td>
+</tr>
+<tr>
+<td><code>enc_key</code></td>
+<td><em>(nilai lab)</em></td>
+<td>Dekripsi kolom pgcrypto di DB VM</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>OWASP A02 / A05:2021</strong> — kredensial &amp; kunci enkripsi tersimpan plaintext di berkas konfigurasi. Inilah "jembatan" dari RCE di LMS menuju dekripsi data di DB VM.</p>
+</blockquote>
+<hr />
+<h2 id="5-telemetri-untuk-wazuh-agent-017">5. Telemetri untuk Wazuh (agent 017)</h2>
+<p>LMS VM memasang <strong>Wazuh agent (017)</strong> dengan 8 jalur telemetri (Parent Rule):</p>
+<table>
+<thead>
+<tr>
+<th>Sumber</th>
+<th>Parent Rule</th>
+<th>Dipakai mendeteksi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nginx access</td>
+<td>31100/31101/31104/31108, 31151</td>
+<td>Recon, info disclosure, login, akses endpoint</td>
+</tr>
+<tr>
+<td>WAF ModSecurity (<code>waf-audit.log</code>)</td>
+<td>100011</td>
+<td>Payload SSTI/BAC di body JSON POST</td>
+</tr>
+<tr>
+<td>Auditd</td>
+<td>100012/100013, 80700</td>
+<td>Eksekusi command via RCE (teks &amp; HEX)</td>
+</tr>
+<tr>
+<td>Bash Trap</td>
+<td>100014/100015</td>
+<td>Perintah dalam reverse shell</td>
+</tr>
+<tr>
+<td>Firewall egress</td>
+<td>4100</td>
+<td>Koneksi keluar <code>:4444</code> (C2) &amp; <code>:5555</code> (exfil)</td>
+</tr>
+<tr>
+<td>Suricata IDS</td>
+<td>86601</td>
+<td>Signature reverse shell &amp; transfer besar</td>
+</tr>
+<tr>
+<td>Wazuh FIM</td>
+<td>550/554</td>
+<td>Perubahan crontab, staging <code>/tmp</code>, ransom note</td>
+</tr>
+<tr>
+<td>MariaDB Audit</td>
+<td>100017</td>
+<td>Dump <code>tabUser</code>/<code>__Auth</code>, <code>DELETE</code> destruktif</td>
+</tr>
+</tbody>
+</table>
+<p>Custom rule disertakan di <a href="../lms-vm/wazuh/wazuh_rules_serangan2.xml"><code>lms-vm/wazuh/wazuh_rules_serangan2.xml</code></a>. Daftar 21 rule (Parent→Child) &amp; pipeline lengkap: <strong><a href="04-blueteam-deteksi.html">04-blueteam-deteksi.md</a></strong>.</p>
+<hr />
+<h2 id="6-firewall-ufw-lms-vm">6. Firewall (UFW) LMS VM</h2>
+<p>Ringkas aturan UFW yang relevan:</p>
+<table>
+<thead>
+<tr>
+<th>Aturan</th>
+<th>Tujuan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>allow 22</code> dari <code>10.10.0.0/24</code></td>
+<td>SSH manajemen dari jaringan lab</td>
+</tr>
+<tr>
+<td><code>allow 80</code></td>
+<td>Akses HTTP ke WAF/Frappe</td>
+</tr>
+<tr>
+<td><code>allow out 5432</code> ke <code>10.10.0.3</code></td>
+<td>Koneksi aplikasi ke DB VM</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Egress <code>:4444</code> (reverse shell) dan <code>:5555</code> (eksfiltrasi) <strong>tidak</strong> dibuka eksplisit — koneksi keluar ini justru menjadi anomali yang dicatat UFW (Parent Rule 4100) &amp; Suricata, lalu diteruskan ke Wazuh. Saat containment, kedua port ini diblokir eksplisit (lihat <a href="05-blueteam-respons.html">05</a>).</p>
+</blockquote>
+    <div class="pager"><a class="prev" href="00-arsitektur.html"><small>&larr; Sebelumnya</small>00 Arsitektur & Topologi</a><a class="next" href="02-infra-db-vm.html"><small>Berikutnya &rarr;</small>02 Infra — DB VM</a></div>
+    <div class="footer">
+      SkyLearn Cyber Kill Chain Lab · PKL BSSN Dit. KSS PM · Kelompok 11 ·
+      Politeknik Siber dan Sandi Negara ·
+      <a href="https://github.com/iifianxx/skylearn-incident-demo">Repo Blue Team tim</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

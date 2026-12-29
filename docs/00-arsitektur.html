@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 — Arsitektur & Topologi</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <aside class="sidebar">
+    <div class="brand">SkyLearn Cyber Kill Chain Lab<small>PKL BSSN — Kelompok 11</small></div>
+    <nav>
+<a href="index.html">Beranda</a>
+<a href="00-arsitektur.html" class="active"><span class="num">00</span>Arsitektur & Topologi</a>
+<a href="01-infra-lms-vm.html"><span class="num">01</span>Infra — LMS VM</a>
+<a href="02-infra-db-vm.html"><span class="num">02</span>Infra — DB VM</a>
+<a href="03-redteam.html"><span class="num">03</span>Red Team</a>
+<a href="04-blueteam-deteksi.html"><span class="num">04</span>Blue Team — Deteksi</a>
+<a href="05-blueteam-respons.html"><span class="num">05</span>Blue Team — Respons</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="breadcrumb"><a href="index.html">Dokumentasi</a> &rsaquo; 00 Arsitektur & Topologi</div>
+    <h1 id="00-arsitektur-topologi-jaringan">00 — Arsitektur &amp; Topologi Jaringan</h1>
+<p>Lab mensimulasikan infrastruktur e-learning <strong>SkyLearn LMS "Universitas XYZ"</strong> yang terintegrasi dengan database akademik, lengkap dengan monitoring Wazuh SIEM — lalu diserang end-to-end dari sebuah mesin Kali.</p>
+<blockquote>
+<p><strong>Insiden <code>INC-20261214-001</code></strong> (14 Desember 2026): rangkaian 21 langkah serangan berujung pada eksfiltrasi + perusakan data akademik ~5.000 mahasiswa.</p>
+</blockquote>
+<hr />
+<h2 id="tiga-zona">🗺️ Tiga Zona</h2>
+<pre><code>┌────────────────────────────────────────────────────────────────────────┐
+│                         LAB CYBER KILL CHAIN                              │
+│                                                                           │
+│   ZONA PENYERANG            ZONA APLIKASI              ZONA DATA           │
+│  ┌───────────────┐       ┌────────────────────┐    ┌──────────────────┐   │
+│  │  Kali Linux   │       │      LMS-VM         │    │      DB-VM       │   │
+│  │ nmap, whatweb │  HTTP │ Nginx + WAF ModSec  │psql│ PostgreSQL 14    │   │
+│  │ nikto,gobuster│──────▶│   └▶ Frappe LMS     │5432│ skylearn_corp    │   │
+│  │ ffuf, curl,   │ :80   │       └▶ MariaDB    │───▶│ mahasiswa 5000   │   │
+│  │ psql, openssl │       │          Redis      │    │ nilai_akademik   │   │
+│  │               │◀──────│                     │    │ 30000 · dosen    │   │
+│  │ 10.10.0.5     │ 4444  │ 192.168.43.159 /    │    │ (pgcrypto AES)   │   │
+│  │               │◀══════│ 10.10.0.10          │    │ 10.10.0.3        │   │
+│  └───────────────┘ 5555  └──────────┬──────────┘    └────────┬─────────┘   │
+│                   (exfil)  agent 017 │               agent 015 │           │
+│                                      ▼                          ▼          │
+│                          ┌──────────────────────────────────────────┐     │
+│                          │   Wazuh SIEM Manager (Docker)             │     │
+│                          │   index wazuh-alerts-*  → repo Blue Team  │     │
+│                          └──────────────────────────────────────────┘     │
+└────────────────────────────────────────────────────────────────────────┘
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Mesin</th>
+<th>Peran</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Penyerang</strong></td>
+<td>Kali Linux</td>
+<td>Menjalankan seluruh 21 langkah Kill Chain</td>
+</tr>
+<tr>
+<td><strong>Aplikasi</strong></td>
+<td>LMS-VM</td>
+<td>Frappe LMS di Docker, di belakang WAF; MariaDB simpan akun (<code>tabUser</code>/<code>__Auth</code>)</td>
+</tr>
+<tr>
+<td><strong>Data</strong></td>
+<td>DB-VM</td>
+<td>PostgreSQL berisi data akademik terenkripsi — target eksfiltrasi &amp; perusakan</td>
+</tr>
+<tr>
+<td><strong>Monitoring</strong></td>
+<td>Wazuh Manager</td>
+<td>Menerima log dari agent LMS-VM (017) &amp; DB-VM (015)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="peta-aset-ip">🌐 Peta Aset &amp; IP</h2>
+<table>
+<thead>
+<tr>
+<th>Aset</th>
+<th>IP Lab</th>
+<th>Catatan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kali (attacker)</td>
+<td><code>10.10.0.5</code></td>
+<td>Sumber serangan &amp; tujuan reverse shell/exfil</td>
+</tr>
+<tr>
+<td>LMS-VM</td>
+<td><code>192.168.43.159</code> (web) / <code>10.10.0.10</code> (host-only)</td>
+<td>Titik masuk; container <code>lms-frappe-1</code></td>
+</tr>
+<tr>
+<td>DB-VM</td>
+<td><code>10.10.0.3</code></td>
+<td>Database <code>skylearn_corp</code></td>
+</tr>
+<tr>
+<td>Wazuh Manager</td>
+<td>container Docker (host terpisah)</td>
+<td>Index <code>wazuh-alerts-*</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="port-arah-komunikasi">Port &amp; arah komunikasi</h3>
+<table>
+<thead>
+<tr>
+<th>Dari</th>
+<th>Ke</th>
+<th>Port</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kali</td>
+<td>LMS web</td>
+<td><code>80</code></td>
+<td>Recon, info disclosure, login, BAC, SSTI</td>
+</tr>
+<tr>
+<td>LMS container</td>
+<td>DB-VM</td>
+<td><code>5432</code></td>
+<td><strong>Satu-satunya</strong> jalur yang diizinkan ke DB (pivot <code>psql</code>/<code>pg_dump</code>)</td>
+</tr>
+<tr>
+<td>LMS container</td>
+<td>Kali</td>
+<td><code>4444</code></td>
+<td>Reverse shell (C2)</td>
+</tr>
+<tr>
+<td>LMS container</td>
+<td>Kali</td>
+<td><code>5555</code></td>
+<td>Eksfiltrasi data terenkripsi</td>
+</tr>
+<tr>
+<td>agent 017/015</td>
+<td>Wazuh Manager</td>
+<td><code>1514/1515</code></td>
+<td>Pengiriman log &amp; enrolment</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Segmentasi yang memaksa jalur serangan:</strong> DB-VM hanya menerima <code>5432</code> dari <code>10.10.0.10</code> (<code>pg_hba.conf</code> + UFW); Kali tak bisa menyentuh DB langsung. Attacker <strong>wajib</strong> kuasai LMS dulu → pivot. Semua jejak egress <code>4444</code>/<code>5555</code> menjadi anomali yang ditangkap Wazuh.</p>
+</blockquote>
+<hr />
+<h2 id="stack-di-lms-vm-docker">🧱 Stack di LMS-VM (Docker)</h2>
+<pre><code>Kali :80
+   │
+   ▼
+┌────────────────────┐  proxy :8000  ┌────────────────┐
+│ waf (ModSecurity   │──────────────▶│ frappe          │
+│ CRS, DetectionOnly)│               │ lms-frappe:xyz  │
+└────────────────────┘               │ (Werkzeug/Jinja2)│
+                                      └──────┬──────────┘
+                           ┌─────────────────┴───────────────┐
+                           ▼                                  ▼
+                     ┌───────────┐                      ┌──────────┐
+                     │ mariadb   │ tabUser, __Auth      │ redis    │
+                     └───────────┘                      └──────────┘
+</code></pre>
+<p>4 container: <code>lms-waf-1</code>, <code>lms-frappe-1</code>, <code>lms-mariadb-1</code>, <code>lms-redis-1</code>.
+- <strong>MariaDB</strong> → akun &amp; autentikasi Frappe (<code>tabUser</code>, <code>__Auth</code>).
+- <strong>PostgreSQL (DB-VM)</strong> → data akademik sensitif terenkripsi.</p>
+<hr />
+<h2 id="tiga-celah-akar-sengaja-ditanam">🩹 Tiga Celah Akar (sengaja ditanam)</h2>
+<table>
+<thead>
+<tr>
+<th>Celah</th>
+<th>Lokasi</th>
+<th>Dipakai pada langkah</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CWE-200</strong> Information Disclosure</td>
+<td><code>get_lms_settings</code> (allow_guest) bocorkan default password</td>
+<td>06 → 07</td>
+</tr>
+<tr>
+<td><strong>CWE-285</strong> Broken Access Control</td>
+<td><code>update_profile_settings</code> terima field <code>roles</code> (mass assignment)</td>
+<td>08</td>
+</tr>
+<tr>
+<td><strong>CVE-2019-8341</strong> SSTI Jinja2</td>
+<td>Render template mentah pada Generate PDF Laporan Akademik</td>
+<td>09 → 10</td>
+</tr>
+</tbody>
+</table>
+<p>Ditambah <strong>CWE-312</strong> (kredensial plaintext di <code>site_config.json</code>) dan <strong>CWE-284</strong> (akses DB berlebih) sebagai pengungkit lateral movement.</p>
+<p>Detail build &amp; kerentanan: <a href="01-infra-lms-vm.html">01-infra-lms-vm.md</a> · <a href="02-infra-db-vm.html">02-infra-db-vm.md</a>.
+Narasi serangan: <a href="03-redteam.html">03-redteam.md</a>. Deteksi: <a href="04-blueteam-deteksi.html">04-blueteam-deteksi.md</a>.</p>
+    <div class="pager"><a class="prev" href="index.html"><small>&larr; Sebelumnya</small>Beranda</a><a class="next" href="01-infra-lms-vm.html"><small>Berikutnya &rarr;</small>01 Infra — LMS VM</a></div>
+    <div class="footer">
+      SkyLearn Cyber Kill Chain Lab · PKL BSSN Dit. KSS PM · Kelompok 11 ·
+      Politeknik Siber dan Sandi Negara ·
+      <a href="https://github.com/iifianxx/skylearn-incident-demo">Repo Blue Team tim</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

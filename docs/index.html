@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkyLearn Lab — Dokumentasi</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <aside class="sidebar">
+    <div class="brand">SkyLearn Cyber Kill Chain Lab<small>PKL BSSN — Kelompok 11</small></div>
+    <nav>
+<a href="index.html" class="active">Beranda</a>
+<a href="00-arsitektur.html"><span class="num">00</span>Arsitektur & Topologi</a>
+<a href="01-infra-lms-vm.html"><span class="num">01</span>Infra — LMS VM</a>
+<a href="02-infra-db-vm.html"><span class="num">02</span>Infra — DB VM</a>
+<a href="03-redteam.html"><span class="num">03</span>Red Team</a>
+<a href="04-blueteam-deteksi.html"><span class="num">04</span>Blue Team — Deteksi</a>
+<a href="05-blueteam-respons.html"><span class="num">05</span>Blue Team — Respons</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="breadcrumb"><a href="index.html">Dokumentasi</a> &rsaquo; Beranda</div>
+    <h1 id="skylearn-red-team-infrastructure-lab-dokumentasi">SkyLearn Red Team &amp; Infrastructure Lab — Dokumentasi</h1>
+<p>Dokumentasi teknis lab <strong>Cyber Kill Chain</strong> pada Frappe LMS "Universitas XYZ".
+PKL BSSN — Dit. KSS PM · <strong>Kelompok 11</strong> · Politeknik Siber dan Sandi Negara.</p>
+<p>Repo ini mencakup <strong>pembangunan infrastruktur</strong>, <strong>Red Team</strong>, dan <strong>Blue Team</strong> dalam satu tempat. Repo tim <strong><a href="https://github.com/iifianxx/skylearn-incident-demo">skylearn-incident-demo</a></strong> memperdalam sisi SOC (playbook penuh, tiket, 67 screenshot).</p>
+<hr />
+<h2 id="daftar-halaman">📚 Daftar Halaman</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Halaman</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>00</td>
+<td><strong><a href="00-arsitektur.html">Arsitektur &amp; Topologi</a></strong></td>
+<td>Zona jaringan, IP plane (Host-Only + Bridged), alur komunikasi, diagram</td>
+</tr>
+<tr>
+<td>01</td>
+<td><strong><a href="01-infra-lms-vm.html">Infrastruktur — LMS VM</a></strong></td>
+<td>Build stack Docker: WAF (ModSecurity) → Frappe → MariaDB → Redis, modul rentan, agent Wazuh</td>
+</tr>
+<tr>
+<td>02</td>
+<td><strong><a href="02-infra-db-vm.html">Infrastruktur — DB VM</a></strong></td>
+<td>PostgreSQL 14, pgcrypto AES-256, seed 5.000 mahasiswa, pg_hba &amp; UFW</td>
+</tr>
+<tr>
+<td>03</td>
+<td><strong><a href="03-redteam.html">Red Team</a></strong></td>
+<td>7 fase Kill Chain lengkap dengan payload &amp; command asli</td>
+</tr>
+<tr>
+<td>04</td>
+<td><strong><a href="04-blueteam-deteksi.html">Blue Team — Deteksi</a></strong></td>
+<td>Pipeline log Wazuh, custom rules, peta deteksi per fase</td>
+</tr>
+<tr>
+<td>05</td>
+<td><strong><a href="05-blueteam-respons.html">Blue Team — Respons</a></strong></td>
+<td>NIST SP 800-61, containment, forensik, recovery, hardening</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="alur-baca-yang-disarankan">🧭 Alur Baca yang Disarankan</h2>
+<ol>
+<li>Mulai dari <strong><a href="00-arsitektur.html">Arsitektur</a></strong> untuk memahami peta jaringan &amp; peran tiap mesin.</li>
+<li>Lanjut ke <strong><a href="01-infra-lms-vm.html">LMS VM</a></strong> dan <strong><a href="02-infra-db-vm.html">DB VM</a></strong> untuk melihat bagaimana target dibangun — termasuk kerentanan yang sengaja ditanam.</li>
+<li>Baca <strong><a href="03-redteam.html">Red Team</a></strong> untuk mengikuti serangan dari recon sampai actions on objectives.</li>
+<li>Baca <strong><a href="04-blueteam-deteksi.html">Blue Team — Deteksi</a></strong> &amp; <strong><a href="05-blueteam-respons.html">Respons</a></strong> untuk melihat bagaimana setiap langkah tertangkap Wazuh dan ditangani SOC.</li>
+</ol>
+<hr />
+<h2 id="legenda-ip">🔑 Legenda IP</h2>
+<p>Lab memakai dua bidang jaringan (lihat <a href="00-arsitektur.html">Arsitektur</a> untuk detail):</p>
+<table>
+<thead>
+<tr>
+<th>Mesin</th>
+<th>Host-Only (operasional lab)</th>
+<th>Bridged (manajemen)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kali (attacker)</td>
+<td><code>10.10.0.5</code></td>
+<td><code>192.168.100.141</code></td>
+</tr>
+<tr>
+<td>LMS VM</td>
+<td><code>10.10.0.10</code></td>
+<td><code>192.168.100.140</code></td>
+</tr>
+<tr>
+<td>DB VM</td>
+<td><code>10.10.0.3</code></td>
+<td><code>192.168.100.139</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Semua serangan dijalankan di bidang <strong>Host-Only <code>10.10.0.0/24</code></strong>. Bidang Bridged hanya untuk SSH manajemen &amp; akses dashboard Wazuh.</p>
+</blockquote>
+    <div class="pager"><span></span><a class="next" href="00-arsitektur.html"><small>Berikutnya &rarr;</small>00 Arsitektur & Topologi</a></div>
+    <div class="footer">
+      SkyLearn Cyber Kill Chain Lab · PKL BSSN Dit. KSS PM · Kelompok 11 ·
+      Politeknik Siber dan Sandi Negara ·
+      <a href="https://github.com/iifianxx/skylearn-incident-demo">Repo Blue Team tim</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>
