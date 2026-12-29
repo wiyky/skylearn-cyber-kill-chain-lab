@@ -9,6 +9,28 @@ Repo ini adalah dokumentasi **lengkap satu lab** dari tiga sisi sekaligus: bagai
 
 ---
 
+## 📖 Dokumentasi (HTML interaktif)
+
+Panduan lengkap tersedia sebagai situs HTML bertema *Notebook* (sidebar, pencarian, daftar isi, tombol Copy, mode gelap/terang). Buka lewat salah satu cara:
+
+- **GitHub Pages** (jika sudah diaktifkan): **https://wiyky.github.io/skylearn-cyber-kill-chain-lab/**
+- **Langsung render tanpa setup** (via htmlpreview): klik kolom **HTML** di bawah.
+
+| # | Halaman | HTML (render langsung) | Markdown |
+|---|---------|------------------------|----------|
+| — | **Beranda** | [buka](https://htmlpreview.github.io/?https://github.com/wiyky/skylearn-cyber-kill-chain-lab/blob/main/docs/index.html) | [index.md](docs/index.md) |
+| 00 | Arsitektur & Topologi | [buka](https://htmlpreview.github.io/?https://github.com/wiyky/skylearn-cyber-kill-chain-lab/blob/main/docs/00-arsitektur.html) | [00-arsitektur.md](docs/00-arsitektur.md) |
+| 01 | Infrastruktur — LMS VM | [buka](https://htmlpreview.github.io/?https://github.com/wiyky/skylearn-cyber-kill-chain-lab/blob/main/docs/01-infra-lms-vm.html) | [01-infra-lms-vm.md](docs/01-infra-lms-vm.md) |
+| 02 | Infrastruktur — DB VM | [buka](https://htmlpreview.github.io/?https://github.com/wiyky/skylearn-cyber-kill-chain-lab/blob/main/docs/02-infra-db-vm.html) | [02-infra-db-vm.md](docs/02-infra-db-vm.md) |
+| 03 | Red Team (21 Langkah) | [buka](https://htmlpreview.github.io/?https://github.com/wiyky/skylearn-cyber-kill-chain-lab/blob/main/docs/03-redteam.html) | [03-redteam.md](docs/03-redteam.md) |
+| 04 | Blue Team — Deteksi | [buka](https://htmlpreview.github.io/?https://github.com/wiyky/skylearn-cyber-kill-chain-lab/blob/main/docs/04-blueteam-deteksi.html) | [04-blueteam-deteksi.md](docs/04-blueteam-deteksi.md) |
+| 05 | Blue Team — Respons | [buka](https://htmlpreview.github.io/?https://github.com/wiyky/skylearn-cyber-kill-chain-lab/blob/main/docs/05-blueteam-respons.html) | [05-blueteam-respons.md](docs/05-blueteam-respons.md) |
+| 06 | Instalasi (OVA) | [buka](https://htmlpreview.github.io/?https://github.com/wiyky/skylearn-cyber-kill-chain-lab/blob/main/docs/06-instalasi.html) | [06-instalasi.md](docs/06-instalasi.md) |
+
+> 💡 **htmlpreview** merender HTML dari repo tanpa perlu mengaktifkan Pages. Untuk pengalaman tercepat & URL rapi, aktifkan **GitHub Pages** (Settings → Pages → Branch `main` / folder `/docs`).
+
+---
+
 ## 🎯 Ringkasan
 
 | | |
